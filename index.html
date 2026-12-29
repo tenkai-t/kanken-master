@@ -135,6 +135,18 @@ footer{max-width:980px; margin:0 auto; padding:1rem .9rem 2.5rem; color:var(--mu
 .candidates button{font:inherit;font-size:1.7rem;font-weight:700;background:#fff;border:2px solid var(--line);border-radius:.55em;min-width:66px;min-height:66px;cursor:pointer;padding:.15em .3em;}
 .candidates button:hover{border-color:var(--accent2);}
 .hwmode{margin:.8rem 0 .2rem;}
+.yoji-controls{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.8rem 0;}
+.yoji-controls label{display:inline-flex;align-items:center;gap:.3rem;font-weight:700;}
+.yoji-controls input[type=checkbox]{width:26px;height:26px;}
+.yoji-table td{vertical-align:top;}
+.yoji-table .yw{font-weight:800;font-size:1.25rem;white-space:nowrap;letter-spacing:.06em;}
+.yoji-table .yg{white-space:nowrap;color:var(--muted);font-size:.9rem;}
+.yoji-table tr.learned td{background:#eef4ea;}
+.yoji-hide{cursor:pointer;color:var(--muted);background:#efe7d2;border-radius:.4em;padding:.15em .5em;display:inline-block;min-height:44px;line-height:44px;}
+.yoji-check{width:30px;height:30px;cursor:pointer;}
+.yoji-prog{font-weight:800;font-size:1.05rem;}
+#yojiGradeSeg{display:flex;flex-wrap:wrap;width:100%;}
+#yojiGradeSeg button{flex:1 1 30%;white-space:nowrap;}
 #printArea{display:none;}
 @media (max-width:560px){ main{padding:.8rem .55rem 3rem;} .qtext{font-size:1.25rem;} .candidates button{min-width:60px;min-height:60px;} }
 @media print{
@@ -166,7 +178,7 @@ footer{max-width:980px; margin:0 auto; padding:1rem .9rem 2.5rem; color:var(--mu
 <body>
 <header class="appbar">
   <span class="title" id="homeLink">漢検マスター</span>
-  <span class="ver">Ver 1.20</span>
+  <span class="ver">Ver 1.21</span>
   <span class="spacer"></span>
   <button id="settingsBtn" type="button">設定</button>
   <button id="homeBtn" type="button">ホーム</button>
@@ -300,6 +312,7 @@ function render(){
   else if(view.name==="session") app.innerHTML = sessionHTML();
   else if(view.name==="result") app.innerHTML = resultHTML();
   else if(view.name==="list") app.innerHTML = listHTML(view.grade);
+  else if(view.name==="yoji") app.innerHTML = yojiHTML();
   else if(view.name==="print") app.innerHTML = printHTML(view.grade);
   else if(view.name==="settings") app.innerHTML = settingsHTML();
   bind();
@@ -326,6 +339,9 @@ function homeHTML(){
       '<div class="grade-meta">学習済み '+p.done+' / '+p.total+'問（'+pct+'％）</div></button>';
   }
   h += "</div>";
+  h += '<h2>覚える</h2><div class="card"><strong>四字熟語一覧</strong>（5級〜1級・全'+yojiList().length+'語）<br>' +
+    '四字熟語・読み・意味を級別に一覧で見られます。読みや意味を隠して覚えたり、「覚えた」にチェックして進捗を残したりできます。<br>' +
+    '<button class="btn" id="yojiBtn">四字熟語一覧を開く</button></div>';
   h += '<h2>使い方</h2><div class="card">'+
     "1. 級を選んで、分野別練習（10問・20問）か本番形式模試を始めます。<br>"+
     "2. 書き取りは画面いっぱいの大きなマスに1文字ずつ手書きし、「候補を出す」から文字を選ぶと答えが組み上がって自動採点されます（10級〜2級）。" +
@@ -370,6 +386,7 @@ function gradeHTML(g){
   h += "<h2>苦手復習・一覧・印刷</h2><div class='row'>";
   h += '<button class="btn sub" id="weakBtn" '+(weak.length?"":"disabled")+">苦手復習（"+weak.length+"問）</button>";
   h += '<button class="btn sub" id="listBtn">一覧・暗記カード</button>';
+  if(YOJI_GRADES.includes(g)) h += '<button class="btn sub" id="yojiBtn">四字熟語一覧（'+yojiList().filter(x=>x.grade===g).length+'語）</button>';
   h += '<button class="btn sub" id="printBtn">印刷・PDF</button></div>';
   h += '<div class="card"><label class="f" for="setInput">印刷した問題のセット番号で答え合わせ</label>'+
     '<div class="row"><input type="text" id="setInput" placeholder="例 KM-20261229-AB12" size="22">'+
@@ -1043,6 +1060,132 @@ function listRows(g, query, hideR, hideM){
   }
   return h+"</table>";
 }
+
+/* ---- 四字熟語一覧（問題データから抽出・重複統合） ---- */
+const YOJI_GRADES = ["5","4","3","準2","2","準1","1"];
+let _yojiCache = null;
+function yojiList(){
+  if(_yojiCache) return _yojiCache;
+  const map = new Map();
+  for(const q of DATA){
+    if(!YOJI_GRADES.includes(q[0])) continue;
+    let word=null, reading=q[5]||"", meaning=q[6]||"";
+    if(q[1]==="四字熟語"){
+      const head = q[3].split("（")[0]; let ai=0; word="";
+      for(const ch of head){ word += (ch==="□") ? (q[4][ai++]||"") : ch; }
+    } else if(q[1]==="四字熟語（意味）"){
+      word = q[4];
+    } else if(q[1]==="四字熟語（意味と読み）"){
+      const m = String(q[6]).match(/^「(.{4})（[^）]+）」…(.*)$/);
+      if(!m) continue;
+      word = m[1]; meaning = m[2];
+    } else continue;
+    if(!word || Array.from(word).length!==4) continue;
+    const key = q[0]+"|"+word;
+    if(!map.has(key)) map.set(key, {grade:q[0], word, reading, meaning});
+  }
+  const order = g => YOJI_GRADES.indexOf(g);
+  _yojiCache = [...map.values()].sort((a,b)=>
+    order(a.grade)-order(b.grade) || a.reading.localeCompare(b.reading,"ja") || a.word.localeCompare(b.word,"ja"));
+  return _yojiCache;
+}
+let yojiState = {grade:"all", query:"", hideR:false, hideM:false, onlyUnlearned:false};
+function yojiLearned(){ return load("yojiLearned", {}); }
+function yojiFiltered(){
+  const learned = yojiLearned();
+  const query = yojiState.query.trim();
+  return yojiList().filter(x=>{
+    if(yojiState.grade!=="all" && x.grade!==yojiState.grade) return false;
+    if(yojiState.onlyUnlearned && learned[x.grade+"|"+x.word]) return false;
+    if(query && !(x.word.includes(query)||x.reading.includes(query)||x.meaning.includes(query))) return false;
+    return true;
+  });
+}
+function yojiHTML(){
+  const all = yojiList(); const learned = yojiLearned();
+  const learnedCount = all.filter(x=>learned[x.grade+"|"+x.word]).length;
+  let h = '<button class="btn sub small" data-nav="home">← ホーム</button>';
+  if(yojiState.grade!=="all")
+    h += ' <button class="btn sub small" data-nav="grade" data-grade="'+esc(yojiState.grade)+'">← '+esc(gradeInfo(yojiState.grade).label)+'</button>';
+  h += "<h1>四字熟語一覧</h1>";
+  h += '<p class="lead">5級〜1級の四字熟語 全'+all.length+'語（級ごとの重複を含む）。' +
+    '読みや意味を隠すと、タップで1つずつ表示できます。「覚えた」にチェックすると進捗が保存されます。</p>';
+  h += '<p class="yoji-prog" id="yojiProg">覚えた語 '+learnedCount+' / '+all.length+'語</p>';
+  h += '<div class="progressbar" style="max-width:480px"><i id="yojiProgBar" style="width:'+
+    (all.length?Math.round(learnedCount/all.length*100):0)+'%"></i></div>';
+  h += '<div class="yoji-controls"><div class="seg" id="yojiGradeSeg">';
+  h += '<button type="button" data-g="all" class="'+(yojiState.grade==="all"?"on":"")+'">全級（'+all.length+'語）</button>';
+  for(const g of YOJI_GRADES){
+    const n = all.filter(x=>x.grade===g).length;
+    h += '<button type="button" data-g="'+esc(g)+'" class="'+(yojiState.grade===g?"on":"")+'">'+
+      esc(gradeInfo(g).label)+'（'+n+'語）</button>';
+  }
+  h += "</div></div>";
+  h += '<div class="yoji-controls">' +
+    '<input type="search" id="yojiSearch" placeholder="漢字・読み・意味で検索" size="24" value="'+esc(yojiState.query)+'">' +
+    '<label><input type="checkbox" id="yojiHideR"'+(yojiState.hideR?" checked":"")+'> 読みを隠す</label>' +
+    '<label><input type="checkbox" id="yojiHideM"'+(yojiState.hideM?" checked":"")+'> 意味を隠す</label>' +
+    '<label><input type="checkbox" id="yojiOnly"'+(yojiState.onlyUnlearned?" checked":"")+'> まだ覚えていない語だけ</label>' +
+    '<button class="btn sub small" id="yojiPrintBtn">この一覧を印刷・PDF</button></div>';
+  h += '<div id="yojiPractice" class="row"></div>';
+  h += '<div id="yojiBody"></div>';
+  return h;
+}
+function yojiPracticeHTML(){
+  const g = yojiState.grade;
+  if(g==="all"){
+    return '<span class="muted">級を選ぶと、その級の四字熟語練習へ進めます。</span>';
+  }
+  let h = '<button class="btn" id="yojiPracticeBtn">この級の四字熟語練習（10問）</button>';
+  const extra = g==="準2"||g==="2" ? "四字熟語（意味）" : (g==="準1"||g==="1" ? "四字熟語（意味と読み）" : null);
+  if(extra) h += '<button class="btn sub" id="yojiPracticeBtn2">'+esc(extra)+'の練習（10問）</button>';
+  return h;
+}
+function yojiRowsHTML(){
+  const rows = yojiFiltered(); const learned = yojiLearned();
+  const scope = yojiState.grade==="all" ? yojiList() : yojiList().filter(x=>x.grade===yojiState.grade);
+  const scopeLearned = scope.filter(x=>learned[x.grade+"|"+x.word]).length;
+  let h = '<p class="muted">'+rows.length+'語を表示中'+
+    (yojiState.grade!=="all" ? '（'+esc(gradeInfo(yojiState.grade).label)+' 覚えた語 '+scopeLearned+' / '+scope.length+'語）' : '')+'</p>';
+  if(!rows.length) return h+"<p>見つかりませんでした。</p>";
+  h += '<table class="yoji-table"><tr><th>四字熟語</th><th>読み</th><th>意味</th><th>級</th><th>覚えた</th></tr>';
+  for(const x of rows){
+    const key = x.grade+"|"+x.word; const done = !!learned[key];
+    const rCell = yojiState.hideR
+      ? '<span class="yoji-hide" data-reveal="'+esc(x.reading)+'">タップで表示</span>' : esc(x.reading);
+    const mCell = yojiState.hideM
+      ? '<span class="yoji-hide" data-reveal="'+esc(x.meaning)+'">タップで表示</span>' : esc(x.meaning);
+    h += '<tr class="'+(done?"learned":"")+'"><td class="yw">'+esc(x.word)+'</td><td>'+rCell+'</td><td>'+mCell+
+      '</td><td class="yg">'+esc(gradeInfo(x.grade).label)+'</td>'+
+      '<td><input type="checkbox" class="yoji-check" data-key="'+esc(key)+'"'+(done?" checked":"")+
+      ' aria-label="'+esc(x.word)+'を覚えた"></td></tr>';
+  }
+  return h+"</table>";
+}
+function yojiPrint(){
+  const rows = yojiFiltered();
+  const title = yojiState.grade==="all" ? "全級" : gradeInfo(yojiState.grade).label;
+  let h = '<div class="p-head"><div class="p-title">漢検マスター　四字熟語一覧（'+esc(title)+'）</div>' +
+    '<div class="p-meta"><span>名前 <span class="fill"></span></span>' +
+    '<span>日付 '+new Date().toLocaleDateString("ja-JP")+'</span><span>'+rows.length+'語</span></div></div>';
+  h += '<table style="width:100%;border-collapse:collapse;font-size:11pt">' +
+    '<tr><th style="border:1pt solid #000;padding:4pt;text-align:left">四字熟語</th>' +
+    '<th style="border:1pt solid #000;padding:4pt;text-align:left">読み</th>' +
+    '<th style="border:1pt solid #000;padding:4pt;text-align:left">意味</th>' +
+    '<th style="border:1pt solid #000;padding:4pt;text-align:left">級</th>' +
+    '<th style="border:1pt solid #000;padding:4pt">覚えた</th></tr>';
+  for(const x of rows){
+    h += '<tr><td style="border:1pt solid #000;padding:4pt;font-weight:800;font-size:13pt">'+esc(x.word)+'</td>' +
+      '<td style="border:1pt solid #000;padding:4pt">'+(yojiState.hideR?"":esc(x.reading))+'</td>' +
+      '<td style="border:1pt solid #000;padding:4pt">'+(yojiState.hideM?"":esc(x.meaning))+'</td>' +
+      '<td style="border:1pt solid #000;padding:4pt">'+esc(gradeInfo(x.grade).label)+'</td>' +
+      '<td style="border:1pt solid #000;padding:4pt;text-align:center">□</td></tr>';
+  }
+  h += '</table><div class="p-foot">漢検マスター（非公式の学習アプリ／問題はオリジナル）' +
+    (yojiState.hideR||yojiState.hideM ? '　空欄は自分で書いて覚える欄です。' : '') + '</div>';
+  $("#printArea").innerHTML = h;
+  setTimeout(()=>window.print(), 60);
+}
 function printHTML(g){
   const gi = gradeInfo(g);
   let h = '<button class="btn sub small" data-nav="grade" data-grade="'+esc(g)+'">← '+esc(gi.label)+"</button>";
@@ -1335,6 +1478,51 @@ function bind(){
     const qids=wrong.map(i=>session.qids[i]);
     startSession(session.grade, "間違えた問題の解き直し", qids, qids.map(()=>2), "each", null, "practice", false);
   });
+  const yojiBtn=$("#yojiBtn");
+  if(yojiBtn) yojiBtn.addEventListener("click",()=>{
+    yojiState.grade = view.name==="grade" ? view.grade : "all";
+    view={name:"yoji"}; render();
+  });
+  if(view.name==="yoji"){
+    const updYoji=()=>{
+      $("#yojiBody").innerHTML = yojiRowsHTML();
+      $("#yojiPractice").innerHTML = yojiPracticeHTML();
+      const all=yojiList(), learned=yojiLearned();
+      const n=all.filter(x=>learned[x.grade+"|"+x.word]).length;
+      $("#yojiProg").textContent = "覚えた語 "+n+" / "+all.length+"語";
+      $("#yojiProgBar").style.width = (all.length?Math.round(n/all.length*100):0)+"%";
+      const p1=$("#yojiPracticeBtn"), p2=$("#yojiPracticeBtn2");
+      const startYoji=cat=>{
+        const g=yojiState.grade;
+        const qids=pickQuestions(qByGradeCat[g+"|"+cat]||[], 10);
+        startSession(g, cat+" 練習", qids, qids.map(()=>2), "each", null, "practice");
+      };
+      if(p1) p1.addEventListener("click",()=>startYoji("四字熟語"));
+      if(p2) p2.addEventListener("click",()=>startYoji(
+        (yojiState.grade==="準2"||yojiState.grade==="2") ? "四字熟語（意味）" : "四字熟語（意味と読み）"));
+    };
+    $$("#yojiGradeSeg button").forEach(b=>b.addEventListener("click",()=>{
+      yojiState.grade=b.dataset.g; render();
+    }));
+    $("#yojiSearch").addEventListener("input",e=>{ yojiState.query=e.target.value; updYoji(); });
+    $("#yojiHideR").addEventListener("change",e=>{ yojiState.hideR=e.target.checked; updYoji(); });
+    $("#yojiHideM").addEventListener("change",e=>{ yojiState.hideM=e.target.checked; updYoji(); });
+    $("#yojiOnly").addEventListener("change",e=>{ yojiState.onlyUnlearned=e.target.checked; updYoji(); });
+    $("#yojiPrintBtn").addEventListener("click",yojiPrint);
+    $("#yojiBody").addEventListener("click",e=>{
+      const rev=e.target.closest("[data-reveal]");
+      if(rev){ rev.outerHTML = esc(rev.dataset.reveal); return; }
+    });
+    $("#yojiBody").addEventListener("change",e=>{
+      const cb=e.target.closest(".yoji-check");
+      if(!cb) return;
+      const learned=yojiLearned();
+      if(cb.checked) learned[cb.dataset.key]=true; else delete learned[cb.dataset.key];
+      save("yojiLearned", learned);
+      updYoji();
+    });
+    updYoji();
+  }
   if(view.name==="list"){
     const upd=()=>{
       $("#listBody").innerHTML=listRows(view.grade, $("#listSearch").value.trim(),
