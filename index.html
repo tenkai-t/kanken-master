@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>漢検マスター 10級〜1級</title>
 <meta name="description" content="漢字検定10級から1級まで、全12級の対策アプリ。分野別練習・本番形式模試・手書き採点・A4印刷/PDF対応。">
 <meta property="og:title" content="漢検マスター 10級〜1級">
@@ -18,9 +18,15 @@
   --bg:#f4f1e8; --card:#fffdf6; --ink:#26323c; --muted:#6b7a86;
   --accent:#274156; --accent2:#b5462f; --gold:#c49a3a;
   --ok:#1e7d46; --ng:#b3261e; --line:#ddd3bd;
-  --fs:18px; --box:150px;
+  --fs:18px; --boxcap:420px;
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+body{touch-action:manipulation; -webkit-text-size-adjust:100%;}
+button{touch-action:manipulation;}
+.qhead,.qtext,.goji-chars,.boxes,.candpanel,.hwmode,.assembled,.choices,.navdots{
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
+input[type=text],input[type=search],textarea,select{
+  -webkit-user-select:text; user-select:text; -webkit-touch-callout:default;}
 html{font-size:var(--fs);}
 body{margin:0; background:var(--bg); color:var(--ink);
   font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;
@@ -68,20 +74,23 @@ label.f{display:block; margin:.6rem 0 .2rem; font-weight:700;}
 .choice.sel{border-color:var(--accent); background:#e9eff4; font-weight:700;}
 .choice.correct{border-color:var(--ok); background:#e5f3ea;}
 .choice.wrong{border-color:var(--ng); background:#fbe9e7;}
-.boxes{display:flex; flex-wrap:wrap; gap:.6rem; margin:1rem 0;
+.boxes{display:grid; grid-template-columns:repeat(var(--colsP,1),1fr);
+  gap:.7rem; margin:1rem 0; width:100%;
   -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
-.hwbox{position:relative; width:var(--box); height:var(--box); background:#fff;
-  border:3px solid var(--accent); border-radius:10px; touch-action:none;
-  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
-.hwbox.wide{width:min(100%, calc(var(--box)*2.6));}
+@media (min-width:700px){ .boxes{grid-template-columns:repeat(var(--colsD,1),1fr);} }
+.hwbox{position:relative; width:100%; max-width:var(--boxcap); aspect-ratio:1/1;
+  margin:0 auto; background:#fff;
+  border:3px solid var(--accent); border-radius:12px; touch-action:none;
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+  -webkit-user-drag:none;}
 .hwbox::before,.hwbox::after{content:""; position:absolute; background:#d8cfae; pointer-events:none;}
 .hwbox::before{left:50%; top:0; width:2px; height:100%; margin-left:-1px;}
 .hwbox::after{top:50%; left:0; height:2px; width:100%; margin-top:-1px;}
 .hwbox canvas{position:absolute; inset:0; width:100%; height:100%; touch-action:none;
   -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
 .tools{display:flex; flex-wrap:wrap; gap:.4rem; margin:.4rem 0 1rem;}
-.tools button{background:#fff; border:2px solid var(--line); border-radius:.6em; padding:.45em 1em;
-  font:inherit; cursor:pointer; min-height:44px;}
+.tools button{flex:1 1 20%; background:#fff; border:2px solid var(--line); border-radius:.6em; padding:.45em 1em;
+  font:inherit; font-size:1.05rem; cursor:pointer; min-height:56px;}
 .tools button.on{border-color:var(--accent2); color:var(--accent2); font-weight:800;}
 .answerbox{background:#eef4ea; border:2px solid var(--ok); border-radius:14px; padding:1rem; margin:1rem 0;}
 .answerbox.ng{background:#fbe9e7; border-color:var(--ng);}
@@ -115,17 +124,18 @@ footer{max-width:980px; margin:0 auto; padding:1rem .9rem 2.5rem; color:var(--mu
 .seg{display:inline-flex; border:2px solid var(--accent); border-radius:.7em; overflow:hidden; flex-wrap:wrap;}
 .seg button{font:inherit; background:#fff; color:var(--accent); border:none; padding:.55em 1em; cursor:pointer; min-height:48px;}
 .seg button.on{background:var(--accent); color:#fff; font-weight:800;}
-.boxwrap{display:flex;flex-direction:column;align-items:center;gap:.35rem;}
-.recogchip{font-size:1.5rem;font-weight:800;min-width:2.2em;text-align:center;background:#e9eff4;border:2px solid var(--accent);border-radius:.5em;padding:.05em .3em;line-height:1.3;}
+.boxwrap{display:flex;flex-direction:column;align-items:stretch;gap:.45rem;min-width:0;}
+.recogchip{font-size:1.7rem;font-weight:800;text-align:center;background:#e9eff4;border:2px solid var(--accent);border-radius:.5em;padding:.08em .3em;line-height:1.3;}
+.btn.candBtn{width:100%;min-height:58px;font-size:1.08rem;margin:0;}
 .assembled{font-size:1.15rem;margin:.4rem 0;}
 .assembled strong{font-size:1.5rem;letter-spacing:.15em;}
 .candpanel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.8rem 1rem;margin:.6rem 0 1rem;}
 .candidates{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.6rem;}
-.candidates button{font:inherit;font-size:1.5rem;font-weight:700;background:#fff;border:2px solid var(--line);border-radius:.55em;min-width:56px;min-height:56px;cursor:pointer;padding:.15em .3em;}
+.candidates button{font:inherit;font-size:1.7rem;font-weight:700;background:#fff;border:2px solid var(--line);border-radius:.55em;min-width:66px;min-height:66px;cursor:pointer;padding:.15em .3em;}
 .candidates button:hover{border-color:var(--accent2);}
 .hwmode{margin:.8rem 0 .2rem;}
 #printArea{display:none;}
-@media (max-width:560px){ :root{--box:118px;} .qtext{font-size:1.2rem;} }
+@media (max-width:560px){ main{padding:.8rem .55rem 3rem;} .qtext{font-size:1.25rem;} .candidates button{min-width:60px;min-height:60px;} }
 @media print{
   @page{size:A4 portrait; margin:14mm 12mm;}
   body{background:#fff;}
@@ -155,7 +165,7 @@ footer{max-width:980px; margin:0 auto; padding:1rem .9rem 2.5rem; color:var(--mu
 <body>
 <header class="appbar">
   <span class="title" id="homeLink">漢検マスター</span>
-  <span class="ver">Ver 1.10</span>
+  <span class="ver">Ver 1.11</span>
   <span class="spacer"></span>
   <button id="settingsBtn" type="button">設定</button>
   <button id="homeBtn" type="button">ホーム</button>
@@ -190,10 +200,11 @@ const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<"
 function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function load(key, def){ try{ const v=localStorage.getItem("km_"+key); return v?JSON.parse(v):def; }catch(e){ return def; } }
 function save(key, val){ try{ localStorage.setItem("km_"+key, JSON.stringify(val)); }catch(e){} }
-let settings = load("settings", {font:18, box:150, hw:"auto"});
+let settings = load("settings", {font:18, box:420, hw:"auto"});
+if(!settings.box || settings.box<=220) settings.box = 420; /* Ver1.11: マス上限pxへ移行 */
 function applySettings(){
   document.documentElement.style.setProperty("--fs", settings.font+"px");
-  document.documentElement.style.setProperty("--box", settings.box+"px");
+  document.documentElement.style.setProperty("--boxcap", settings.box+"px");
 }
 applySettings();
 const gradeInfo = g => GRADES.find(x=>x.g===g);
@@ -210,6 +221,38 @@ function weakIds(g){
   const rec = records(); const out=[];
   DATA.forEach((q,i)=>{ if(q[0]===g && rec[i] && rec[i].ng>0 && rec[i].last==="ng") out.push(i); });
   return out;
+}
+/* ---- 出題履歴: 未出題→回数が少ない→最終出題が古い順に選ぶ ---- */
+function seenHistory(){
+  let seen = load("seen", null);
+  if(seen===null){
+    seen = {};
+    const rec = records();
+    for(const id of Object.keys(rec)){
+      const c = (rec[id].ok||0)+(rec[id].ng||0);
+      if(c>0) seen[id] = {c, t:0};
+    }
+    save("seen", seen);
+  }
+  return seen;
+}
+function pickQuestions(pool, n){
+  const seen = seenHistory();
+  const arr = shuffle(pool);
+  arr.sort((a,b)=>{
+    const sa = seen[a]||{c:0,t:0}, sb = seen[b]||{c:0,t:0};
+    if(sa.c!==sb.c) return sa.c-sb.c;
+    return sa.t-sb.t;
+  });
+  return arr.slice(0, n);
+}
+function recordSeen(qids){
+  const seen = seenHistory(); const now = Date.now();
+  for(const id of qids){
+    const e = seen[id]||{c:0,t:0};
+    e.c++; e.t = now; seen[id] = e;
+  }
+  save("seen", seen);
 }
 let view = {name:"home"};
 let session = load("session", null);
@@ -251,10 +294,10 @@ function homeHTML(){
   h += "</div>";
   h += '<h2>使い方</h2><div class="card">'+
     "1. 級を選んで、分野別練習（10問・20問）か本番形式模試を始めます。<br>"+
-    "2. 書き取りは大きなマスに1文字ずつ手書きし、「候補を出す」から文字を選ぶと答えが組み上がって自動採点されます（10級〜2級）。" +
+    "2. 書き取りは画面いっぱいの大きなマスに1文字ずつ手書きし、「候補を出す」から文字を選ぶと答えが組み上がって自動採点されます（10級〜2級）。" +
     "自己判定に切り替えた場合は、答え合わせで正解と並べて表示されるので○／×を自分で判定してください。"+
     "判定の目安は「別の字に見えないか・画数は合っているか・大きさと濃さは十分か」です。送り仮名のマスでは「認識する文字」を「かな」に切り替えてください。<br>" +
-    "3. 読みはキーボード入力・選択・手書きのどれでも答えられます。手書きは1文字ずつ候補を選んで組み立てると自動採点されます。<br>" +
+    "3. 読みはキーボード入力で答えます（自動採点）。選択式も自動採点です。<br>" +
     "4. 印刷・PDFではA4の問題用紙と解答・解説を作れます。セット番号を入れると、印刷した問題を後からアプリで答え合わせできます。"+
     "</div>";
   return h;
@@ -281,7 +324,7 @@ function gradeHTML(g){
   h += "</table>";
   const weak = weakIds(g);
   h += "<h2>本番形式模試</h2><div class='card'>";
-  h += "<p>満点 "+gi.full+"点・制限時間 "+gi.minutes+"分。分野配点は次のとおりです（本番の配点傾向に合わせた目安）。</p>";
+  h += "<p>満点 "+gi.full+"点・制限時間 "+gi.minutes+"分。大問ごとの問題数と配点は、令和8年度の公式形式に合わせています（読みの細かい大問や文章題は、分野をまとめて同じ問題数・配点で出題します）。</p>";
   h += "<table><tr><th>分野</th><th>問題数</th><th>配点</th></tr>";
   let tq=0;
   for(const m of gi.mock){ tq+=m[1]; h += "<tr><td>"+esc(m[0])+"</td><td>"+m[1]+"問</td><td>"+(m[1]*m[2])+"点</td></tr>"; }
@@ -310,7 +353,8 @@ function gradeHTML(g){
   h += '<h2>記録</h2><button class="btn warn small" id="resetBtn">この級の学習記録をリセット</button>';
   return h;
 }
-function startSession(grade, title, qids, points, checkMode, timeLimitMin, mode){
+function startSession(grade, title, qids, points, checkMode, timeLimitMin, mode, trackSeen){
+  if(trackSeen!==false) recordSeen(qids);
   session = {
     id: Date.now(), grade, title, qids, points,
     checkMode: checkMode||"each", mode: mode||"practice",
@@ -348,7 +392,7 @@ function isAnswered(idx){
   const a = session.answers[idx]; if(!a) return false;
   const q = DATA[session.qids[idx]];
   if(q[2]==="choice") return a.choice!=null;
-  if(q[2]==="read") return (a.input&&a.input.trim()!=="") || hasStrokes(a);
+  if(q[2]==="read") return !!(a.input&&a.input.trim()!=="");
   if(q[2]==="goji") return a.gojiSel!=null && (hasStrokes(a) || !!(a.recog&&a.recog[0]));
   return hasStrokes(a) || recogComplete(idx);
 }
@@ -361,7 +405,7 @@ function normReading(s){
 function autoCorrect(idx){
   const q = DATA[session.qids[idx]]; const a = ans(idx);
   if(q[2]==="choice") return a.choice===q[4];
-  if(q[2]==="read" && a.input && a.input.trim()!=="")
+  if(q[2]==="read")
     return normReading(a.input)===normReading(q[4]);
   if(q[2]==="write" && recogComplete(idx)) return assembledAnswer(idx)===q[4];
   if(q[2]==="goji" && a.recog && a.recog[0])
@@ -372,7 +416,6 @@ function needsJudge(idx){
   const q = DATA[session.qids[idx]]; const a = ans(idx);
   if(q[2]==="write") return !(hwAutoMode() && recogComplete(idx));
   if(q[2]==="goji") return !(hwAutoMode() && a.recog && a.recog[0]);
-  if(q[2]==="read" && !(a.input&&a.input.trim()!=="")) return true;
   return false;
 }
 function finalizeCorrect(idx){
@@ -426,11 +469,9 @@ function sessionHTML(){
   if(q[2]==="read"){
     h += '<label class="f" for="readInput">読みを入力（ひらがな）</label>'+
       '<input type="text" id="readInput" value="'+esc(a.input||"")+'" placeholder="よみを入力" '+(locked?"disabled":"")+">"+
-      '<div class="muted">'+(hwAutoMode()
-        ? "下のマスに1文字ずつ書いて「候補を出す」から選ぶと、読みが組み上がって自動採点されます。"
-        : "入力せずに下のマスへ手書きしても答えられます（その場合は自己判定）。")+'</div>';
+      '<div class="muted">読みはキーボード入力で答えます（自動採点）。</div>';
   }
-  if(q[2]==="write" || q[2]==="read" || q[2]==="goji"){
+  if(q[2]==="write" || q[2]==="goji"){
     const auto = hwAutoMode();
     const n = q[2]==="write" ? Array.from(q[4]).length : 1;
     if(hwEligible() && !locked){
@@ -440,17 +481,17 @@ function sessionHTML(){
     } else if(!hwEligible()){
       h += '<div class="muted">準1級・1級の手書きは、正解と見比べる自己判定です。</div>';
     }
-    h += '<div class="boxes" id="boxes">';
+    h += '<div class="boxes" id="boxes" style="--colsP:'+Math.min(n,2)+';--colsD:'+Math.min(n,4)+'">';
     for(let i=0;i<n;i++){
-      h += '<div class="boxwrap"><div class="hwbox'+(q[2]==="read"&&!auto?" wide":"")+'" data-box="'+i+'"><canvas></canvas></div>';
-      if(auto && q[2]!=="read")
+      h += '<div class="boxwrap"><div class="hwbox" data-box="'+i+'"><canvas></canvas></div>';
+      if(auto)
         h += '<div class="recogchip" data-chip="'+i+'">'+esc((a.recog&&a.recog[i])||"□")+"</div>";
       if(auto && !locked)
         h += '<button type="button" class="btn small sub candBtn" data-box="'+i+'">候補を出す</button>';
       h += "</div>";
     }
     h += "</div>";
-    if(auto && q[2]!=="read"){
+    if(auto){
       const disp = q[2]==="write"
         ? Array.from(q[4]).map((_,i)=>(a.recog&&a.recog[i])||"□").join("")
         : ((a.recog&&a.recog[0])||"□");
@@ -462,7 +503,7 @@ function sessionHTML(){
         '<div class="row"><span>認識する文字:</span><div class="seg" id="scriptSeg">'+
         '<button type="button" data-v="kanji" class="'+(script==="kanji"?"on":"")+'">漢字</button>'+
         '<button type="button" data-v="kana" class="'+(script==="kana"?"on":"")+'">かな</button></div>'+
-        (q[2]==="read" ? '<button type="button" class="btn small sub" id="delCharBtn">1文字消す</button>' : "")+
+""+
         "</div>"+
         '<div class="muted" id="recogStatus">1文字書いて「候補を出す」を押してください。標準の書き順・画数で大きく書くと候補に出やすくなります。</div>'+
         '<div class="candidates" id="candidates">'+
@@ -616,7 +657,7 @@ function redrawBoxes(){ $$(".hwbox").forEach(el=>{ if(el._draw) el._draw(); }); 
    Data is lazy-loaded only when auto grading is used; strokes never leave the device. */
 let candState = {key:"", box:0, script:null, list:[]};
 function candKey(){ return session ? session.id+":"+session.current : ""; }
-function defaultScript(q){ return q[2]==="read" ? "kana" : "kanji"; }
+function defaultScript(q){ return "kanji"; }
 function curScript(q){
   return (candState.key===candKey() && candState.script) ? candState.script : defaultScript(q);
 }
@@ -635,18 +676,29 @@ function loadScriptOnce(src){
   });
 }
 function ensureTemplates(){
-  if(recog.kana && recog.supp && window.InkRecognizer) return Promise.resolve();
+  /* supplement kanji templates only; kana data loads via ensureKana() */
+  if(recog.supp && window.InkRecognizer) return Promise.resolve();
   if(recog.tplPromise) return recog.tplPromise;
   recog.tplState = "loading";
   recog.tplPromise = (async ()=>{
     if(!window.InkRecognizer) await loadScriptOnce("vendor/handwriting.js");
-    const rs = await Promise.all([fetch("vendor/handwriting.json"), fetch("vendor/kanji-supplement.json")]);
-    if(!rs[0].ok || !rs[1].ok) throw new Error("認識データを読み込めませんでした。");
-    recog.kana = (await rs[0].json()).characters;
-    recog.supp = (await rs[1].json()).characters;
+    const r = await fetch("vendor/kanji-supplement.json");
+    if(!r.ok) throw new Error("認識データを読み込めませんでした。");
+    recog.supp = (await r.json()).characters;
     recog.tplState = "ready";
   })().catch(e=>{ recog.tplState="error"; recog.tplPromise=null; throw e; });
   return recog.tplPromise;
+}
+function ensureKana(){
+  if(recog.kana) return Promise.resolve();
+  if(recog.kanaPromise) return recog.kanaPromise;
+  recog.kanaPromise = (async ()=>{
+    await ensureTemplates();
+    const r = await fetch("vendor/handwriting.json");
+    if(!r.ok) throw new Error("かな認識データを読み込めませんでした。");
+    recog.kana = (await r.json()).characters;
+  })().catch(e=>{ recog.kanaPromise=null; throw e; });
+  return recog.kanaPromise;
 }
 function ensureKanji(){
   if(recog.kanjiState==="ready") return Promise.resolve();
@@ -696,7 +748,7 @@ function prefetchRecog(){
   if(!session || view.name!=="session") return;
   const q = DATA[session.qids[session.current]]; const a = ans(session.current);
   if(!hwAutoMode() || a.revealed || session.phase==="review") return;
-  if(!["write","read","goji"].includes(q[2])) return;
+  if(!["write","goji"].includes(q[2])) return;
   const script = curScript(q);
   const ready = recog.tplState==="ready" && (script==="kana" || recog.kanjiState==="ready");
   if(!ready)
@@ -705,6 +757,7 @@ function prefetchRecog(){
       : "かな認識データを読み込み中…");
   const jobs = [ensureTemplates()];
   if(script==="kanji") jobs.push(ensureKanji());
+  if(script==="kana") jobs.push(ensureKana());
   Promise.all(jobs).then(()=>{
     if(view.name==="session" && !candState.list.length)
       setRecogStatus("認識の準備ができました。1文字書いて「候補を出す」を押してください。");
@@ -746,7 +799,7 @@ async function recognizeBox(bi){
   try{
     let list = [];
     if(script==="kana"){
-      await ensureTemplates();
+      await ensureKana();
       list = window.InkRecognizer.recognize(strokes, recog.kana, 12).map(c=>c.char);
     } else {
       const results = await Promise.all([kanjiRecognize(strokes), ensureTemplates()]);
@@ -777,11 +830,7 @@ function pickCandidate(ch){
   const idx = session.current; const q = DATA[session.qids[idx]]; const a = ans(idx);
   const bi = candState.box;
   let msg;
-  if(q[2]==="read"){
-    a.input = (a.input||"") + ch;
-    a.strokes[0] = [];
-    msg = "「"+ch+"」を入れました。次の文字を書くか、答え合わせへ進んでください。";
-  } else {
+  {
     if(!a.recog) a.recog = [];
     a.recog[bi] = ch;
     msg = (bi+1)+"文字目に「"+ch+"」を入れました。"+
@@ -938,14 +987,13 @@ function makePrintSet(g){
   if(mode==="mock"){
     title = "本番形式模試";
     for(const m of gi.mock){
-      const pool = shuffle(qByGradeCat[g+"|"+m[0]]||[]);
-      const take = pool.slice(0, m[1]);
+      const take = pickQuestions(qByGradeCat[g+"|"+m[0]]||[], m[1]);
       qids.push(...take); take.forEach(()=>points.push(m[2]));
     }
   } else {
     title = mode;
     const n = Number($("#pNum").value);
-    qids = shuffle(qByGradeCat[g+"|"+mode]||[]).slice(0,n);
+    qids = pickQuestions(qByGradeCat[g+"|"+mode]||[], n);
     points = qids.map(()=>2);
   }
   const now = new Date();
@@ -957,6 +1005,7 @@ function makePrintSet(g){
   const keys = Object.keys(sets);
   if(keys.length>30) delete sets[keys[0]];
   save("printSets", sets);
+  recordSeen(qids);
   return {setId, qids, points, title};
 }
 function doPrint(g){
@@ -1015,11 +1064,15 @@ function settingsHTML(){
     '<label class="f">文字の大きさ</label><div class="seg" id="fontSeg">'+
     [16,18,20,22].map(v=>'<button type="button" data-v="'+v+'" class="'+(settings.font===v?"on":"")+'">'+v+"</button>").join("")+"</div>"+
     '<label class="f">手書きマスの大きさ</label><div class="seg" id="boxSeg">'+
-    [[120,"小"],[150,"中"],[185,"大"],[220,"特大"]].map(([v,l])=>'<button type="button" data-v="'+v+'" class="'+(settings.box===v?"on":"")+'">'+l+"</button>").join("")+"</div>"+
+    [[300,"小"],[420,"中"],[560,"大"],[760,"特大"]].map(([v,l])=>'<button type="button" data-v="'+v+'" class="'+(settings.box===v?"on":"")+'">'+l+"</button>").join("")+"</div>"+
     '<label class="f">手書き採点（10級〜2級）</label><div class="seg" id="hwSeg">'+
     '<button type="button" data-v="auto" class="'+(settings.hw!=="self"?"on":"")+'">自動採点（候補選択）</button>'+
     '<button type="button" data-v="self" class="'+(settings.hw==="self"?"on":"")+'">自己判定</button></div>'+
     '<p class="muted">準1級・1級の手書きは自己判定です。認識データ（漢字は約6.7MB）は自動採点を使うときだけ読み込み、手書きは端末の外へ送信されません。</p>'+
+    '<label class="f">出題履歴</label>'+
+    '<p class="muted">出題は「まだ出ていない問題→出題回数が少ない問題→最後に出てから時間がたった問題」の順に選ばれます。'+
+    '現在 '+Object.keys(seenHistory()).length+' 問の履歴があります。</p>'+
+    '<button class="btn warn small" id="seenResetBtn">出題履歴をリセット</button><br>'+
     '<p class="muted">設定はこの端末に保存されます。</p>'+
     '<button class="btn sub" data-nav="home">ホームへ</button>';
 }
@@ -1039,7 +1092,7 @@ function bind(){
   });
   $$(".practice").forEach(b=>b.addEventListener("click",()=>{
     const g=view.grade, cat=b.dataset.cat, n=Number(b.dataset.n);
-    const qids=shuffle(qByGradeCat[g+"|"+cat]||[]).slice(0,n);
+    const qids=pickQuestions(qByGradeCat[g+"|"+cat]||[], n);
     startSession(g, cat+" 練習", qids, qids.map(()=>2), "each", null, "practice");
   }));
   let mockMode="end";
@@ -1052,14 +1105,14 @@ function bind(){
     const g=view.grade, gi=gradeInfo(g);
     const qids=[], points=[];
     for(const m of gi.mock){
-      const take=shuffle(qByGradeCat[g+"|"+m[0]]||[]).slice(0,m[1]);
+      const take=pickQuestions(qByGradeCat[g+"|"+m[0]]||[], m[1]);
       qids.push(...take); take.forEach(()=>points.push(m[2]));
     }
     startSession(g, "本番形式模試", qids, points, mockMode, gi.minutes, "mock");
   });
   const weakBtn=$("#weakBtn");
   if(weakBtn) weakBtn.addEventListener("click",()=>{
-    const qids=shuffle(weakIds(view.grade)).slice(0,20);
+    const qids=pickQuestions(weakIds(view.grade), 20);
     startSession(view.grade, "苦手復習", qids, qids.map(()=>2), "each", null, "practice");
   });
   const listBtn=$("#listBtn"), printBtn=$("#printBtn");
@@ -1071,7 +1124,7 @@ function bind(){
     const sets=load("printSets",{});
     if(sets[id]){
       const s=sets[id];
-      startSession(s.grade, "印刷セット "+id+"（"+s.title+"）", s.qids, s.points, "each", null, "practice");
+      startSession(s.grade, "印刷セット "+id+"（"+s.title+"）", s.qids, s.points, "each", null, "practice", false);
     } else {
       $("#setMsg").textContent="この端末で作ったセット番号が見つかりません。番号を確認してください。";
     }
@@ -1083,6 +1136,9 @@ function bind(){
     const rec=records();
     DATA.forEach((q,i)=>{ if(q[0]===g) delete rec[i]; });
     save("records",rec);
+    const seen=seenHistory();
+    DATA.forEach((q,i)=>{ if(q[0]===g) delete seen[i]; });
+    save("seen",seen);
     save("mockHistory", load("mockHistory",[]).filter(x=>x.grade!==g));
     render();
   });
@@ -1104,12 +1160,6 @@ function bind(){
     if(candEl) candEl.addEventListener("click",e=>{
       const b = e.target.closest("[data-cand]");
       if(b) pickCandidate(b.dataset.cand);
-    });
-    const delChar = $("#delCharBtn");
-    if(delChar) delChar.addEventListener("click",()=>{
-      const a2 = ans(session.current);
-      a2.input = Array.from(a2.input||"").slice(0,-1).join("");
-      saveSession(); render();
     });
     const retryBtn = $("#recogRetryBtn");
     if(retryBtn) retryBtn.addEventListener("click",()=>{
@@ -1191,7 +1241,7 @@ function bind(){
   if(retry) retry.addEventListener("click",()=>{
     const wrong=session.qids.map((qid,i)=>i).filter(i=>ans(i).correct===false);
     const qids=wrong.map(i=>session.qids[i]);
-    startSession(session.grade, "間違えた問題の解き直し", qids, qids.map(()=>2), "each", null, "practice");
+    startSession(session.grade, "間違えた問題の解き直し", qids, qids.map(()=>2), "each", null, "practice", false);
   });
   if(view.name==="list"){
     const upd=()=>{
@@ -1215,12 +1265,29 @@ function bind(){
   $$("#hwSeg button").forEach(b=>b.addEventListener("click",()=>{
     settings.hw=b.dataset.v; save("settings",settings); render();
   }));
+  const seenReset=$("#seenResetBtn");
+  if(seenReset) seenReset.addEventListener("click",()=>{
+    if(!confirm("出題履歴を消しますか？（学習記録・正答率は消えません）")) return;
+    save("seen", {});
+    render();
+  });
 }
 $("#homeBtn").addEventListener("click",()=>{ view={name:"home"}; render(); });
 $("#homeLink").addEventListener("click",()=>{ view={name:"home"}; render(); });
 $("#settingsBtn").addEventListener("click",()=>{ view={name:"settings"}; render(); });
-document.addEventListener("contextmenu", e=>{
+/* 長押しコピー・選択・ピンチ／ダブルタップ拡大の抑止（入力欄は除く） */
+const isFormEl = el => !!(el && el.closest && el.closest("input,textarea,select"));
+document.addEventListener("contextmenu", e=>{ if(!isFormEl(e.target)) e.preventDefault(); });
+document.addEventListener("selectstart", e=>{ if(!isFormEl(e.target)) e.preventDefault(); });
+document.addEventListener("dragstart", e=>{ if(!isFormEl(e.target)) e.preventDefault(); });
+for(const ev of ["gesturestart","gesturechange","gestureend"])
+  document.addEventListener(ev, e=>e.preventDefault(), {passive:false});
+document.addEventListener("touchmove", e=>{
   if(e.target.closest && e.target.closest(".hwbox")) e.preventDefault();
+  if(e.touches && e.touches.length>1) e.preventDefault();
+}, {passive:false});
+document.addEventListener("dblclick", e=>{
+  if(e.target.closest && e.target.closest(".hwbox,.qtext,.goji-chars")) e.preventDefault();
 });
 render();
 </script>
