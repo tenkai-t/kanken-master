@@ -55,7 +55,9 @@
 ## 構成
 
 - `index.html` … アプリ本体（問題データ込み、静的サイト）
-- `vendor/kanjicanvas/` … 漢字認識エンジンと認識データ（Kanji Canvas）
+- `vendor/kanjicanvas/` … 漢字認識エンジンと認識データ（Kanji Canvas。
+  認識データ `ref-patterns-1.js`〜`ref-patterns-8.js` は、アップロード容量の
+  都合で元データ `ref-patterns.js` を8分割したもの。内容は同一）
 - `vendor/handwriting.js` / `vendor/handwriting.json` /
   `vendor/kanji-supplement.json` … かなと補完漢字14字の認識テンプレート
 - `licenses/` … 使用ライブラリ・データのライセンス文
