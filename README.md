@@ -77,7 +77,7 @@
 - `licenses/` … 使用ライブラリ・データのライセンス文
 - `manifest.webmanifest` / `icon-192.png` / `icon-512.png` /
   `apple-touch-icon.png` / `og.png` … ホーム画面追加・共有用
-- バージョン: Ver 1.30
+- バージョン: Ver 1.40（全9,714問。2級は各分野500問・部首250問・四字熟語300語で計4,850問）
 
 ## 出典・ライセンス
 
