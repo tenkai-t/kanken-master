@@ -69,7 +69,6 @@ const radicalMap={'いとへん':'糸','こざとへん':'阝','かねへん':'�
 const partsData=parseRows(`木/林/はやし/森/もり 木/村/むら/校/こう 竹/答/こたえ/算/さん 言/話/はなす/語/かたる 糸/紙/かみ/細/ほそい 日/時/とき/明/あかるい 雨/雪/ゆき/雲/くも 扌/持/もつ/打/うつ 氵/海/うみ/池/いけ 亻/休/やすむ/作/つくる`)
 const bushuPairs=parseRows(`きへん/柱/はしら/橋/はし にんべん/住/すむ/体/からだ さんずい/泳/およぐ/池/いけ くさかんむり/薬/くすり/花/はな ごんべん/詩/し/話/はなし てへん/投/なげる/指/ゆび いとへん/紙/かみ/緑/みどり ひへん/時/とき/暗/くらい かねへん/銀/ぎん/鉄/てつ`)
 const matching=parseRows(`糸/□び目/結/□わる/終/むす/お 言/□き上手/聞/□す/話/き/はな 氵/□ぐ/泳/□す/消/およ/け 木/□の下/橋/□を立てる/柱/はし/はしら 亻/□む/休/□く/働/やす/はたら 扌/□げる/投/□う/拾/な/ひろ 日/□がかかる/時/□れる/晴/じ/は 口/□う/歌/□ぶ/呼/うた/よ 糸/□い/細/□を折る/紙/ほそ/かみ 言/□べる/調/□む/読/しら/よ 王/□/球/□/理/きゅう/り`).filter((_,i)=>![1,6,7,10].includes(i))
-const linkWordsUnused=parseRows(`木/大/林/道/鉄/路/上 日/休/月/火/花/山/口 学/小/校/水/海/道/具 山/火/頂/手/選/紙/面 年/来/月/車/電/道/具 本/日/当/生/先/活/動 気/元/温/力/体/士/気 地/大/図/場/会/所/得 家/作/族/人/名/口/調 食/朝/事/事/大/故/郷 文/作/字/会/社/場/所`)
 const linkClean=parseRows(`学/入/校/校/学/長 日/休/本/月/正/光 雨/大/水/天/晴/気 会/社/場/話/電/題 本/絵/屋/手/選/紙 力/体/作/年/来/月 心/安/配/気/元/温 水/海/道/山/火/頂 人/名/口/家/作/族 車/電/道/道/鉄/路 文/作/字/書/読/店 国/外/語/場/工/所`)
 const soundBags=parseRows(`カイ/□話/会/□答/解/海貝階回 カ/□族/家/□学/科/火花歌荷 シ/□場/市/□合/試/紙詩指思 セイ/□活/生/□解/正/青星西声 コウ/□園/公/学□/校/交通光工 チョウ/□所/長/□子/調/町鳥朝帳 キ/□録/記/□節/季/木気帰起 シン/□聞/新/□号/信/心親真進`)
 const anti=parseRows(`開始/終/了/りょう 出発/到/着/ちゃく 成功/失/敗/はい 安全/危/険/けん 増加/減/少/しょう 以前/以/後/ご 反対/賛/成/せい 勝利/敗/北/ぼく 有名/無/名/めい 最大/最/小/しょう 高温/低/温/おん 上流/下/流/りゅう`)
@@ -78,12 +77,41 @@ const idiom5=parseRows(`一石二鳥/いっせきにちょう 百発百中/ひ�
 const toKata=s=>s.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96))
 const member10=parseRows(`上/下/した 左/右/みぎ 大/小/しょう 白/赤/あか 男/女/おんな 千/百/ひゃく 山/川/かわ 口/耳/みみ 手/足/あし 八/九/きゅう 火/水/みず 花/草/くさ 日/月/つき 犬/虫/むし 金/土/つち 二/三/さん 天/空/そら 父/母/はは`).slice(0,-1)
 const member9=parseRows(`父/母/はは 兄/弟/おとうと 姉/妹/いもうと 黒/白/しろ 国/町/まち 朝/昼/ひる 前/後/あと 春/秋/あき 東/西/にし 南/北/きた 夏/冬/ふゆ 電/車/しゃ 弱/強/きょう 海/船/ふね 数/算/さん 雨/雪/ゆき`).filter((x,i)=>![11,14].includes(i))
+const sameSound=parseRows(`コウ/朝早く登＊する/校/＊園で遊ぶ/公/幸せな気＊/候
+カイ/友だちと＊話する/会/＊水をくむ/海/二＊に上がる/階
+キ/手紙に日＊を書く/記/電＊をつける/気/＊車が走る/汽
+シ/＊内の学校/市/＊を一つ書く/詩/白い用＊/紙
+セイ/＊月が来る/正/学＊が集まる/生/大きな音＊/声
+チョウ/身＊をはかる/長/＊子がよい/調/早＊の空/朝
+カ/＊族と食べる/家/理＊の時間/科/小さな＊だん/花
+シン/＊しいではなく＊年をむかえる/新/＊号で止まる/信/安＊する/心
+シュウ/運動場を一＊する/周/毎＊のように/週/漢字の練＊/習
+ショウ/＊学校に通う/小/＊火を手伝う/消/大会で＊をもらう/賞
+キ/旅の＊録を残す/記/大会の＊日を決める/期/駅で＊車を待つ/汽
+セイ/川の＊流を守る/清/作品を完＊する/成/正しい姿＊を取る/勢
+カン/花を＊察する/観/映画の＊想を書く/感/図書＊から借りる/館
+タイ/二つの絵を＊照する/対/＊温を測る/体/部＊を指揮する/隊
+コウ/＊堂で集会をする/講/空＊に着く/港/＊通の安全を守る/交
+キョウ/友と＊力する/協/＊争に勝つ/競/＊科書を読む/教
+シ/＊料を集める/資/歴＊を学ぶ/史/＊験を受ける/試
+ケン/＊康に気を配る/健/旅で見＊を広める/聞/市の＊物を調べる/建
+キ/＊則を守る/規/＊本を学ぶ/基/よい＊会が来る/機
+セイ/＊治を学ぶ/政/国の制＊ではなく＊度を改める/制/＊品を出荷する/製
+コウ/薬の＊果を調べる/効/＊成を考える/構/公園の＊葉を楽しむ/紅
+ケイ/実験の＊過を記す/経/＊画を立てる/計/山の＊色を楽しむ/景
+カン/＊係者が集まる/関/会場で＊客が待つ/観/書物を保＊する/管
+ショウ/優勝して＊状をもらう/賞/＊品を売る/商/昔の様子を＊明する/証
+リョウ/給＊を受け取る/料/仕事を完＊する/了/食べる＊を減らす/量
+キン/＊肉をきたえる/筋/国で＊止する/禁/近所で＊務する/勤`.replace('幸せな気＊','温かい気＊').replace('手紙に日＊を書く','日＊を書く').replace('＊しいではなく','').replace('国の制＊ではなく','').replace('旅で見＊を広める','旅で見＊を広める').replace('市の＊物を調べる','＊築を学ぶ').replace('近所で＊務する','会社に＊務する')).filter(a=>!['ショウ/＊学校','ケン/＊康'].includes(a[0]+'/'+a[1].slice(0,3))&&a[0]!=='ケン')
+const pick9=parseRows(`白い[いぬ]がいる/犬/太 [とお]くの山/遠/近 [なが]いみち/長/高 [はは]と買いもの/母/毎 [みぎ]をむく/右/石 [ふね]にのる/船/舟 [ひがし]の空/東/京 [あさ]ごはん/朝/昼 友だちの[いえ]/家/室 [あね]とあるく/姉/妹 [もん]をひらく/門/間 [はる]がくる/春/秋 [こえ]がきこえる/声/音 [ほし]がひかる/星/雪 [よる]になる/夜/夕 [きた]のくに/北/南`.replace('船/舟','船/海'))
+const senses6=parseRows(`貯キン/金 コウ園/公 キ録/記 気オン/温 運ドウ/動 ケン康/健 教イク/育 訓レン/練 輸ニュウ/入 旅ヒ/費 通シン/信 ケイ験/経 セキ任/責 関ケイ/係 感シャ/謝 成セキ/績 観サツ/察 ホウ告/報 ヒョウ情/表 エイ養/栄 出セキ/席 セイ度/制 環キョウ/境 大トウ領/統`.replace(' 大トウ領/統',''))
 function primary(levelNum,sec,qs,seed){
  let ix=0,g=levelNum
  const pick=(l,k)=>mix(l,seed*1069+sec*763+1333* ++ix).slice(0,k)
  const alt=(t,a,h,mode='ink',opt=[],pool='',more={})=>({s:sec,p:qs[0].p,n:qs[0].n,t,a,mode,opt,h,pool,ex:'',...more})
  let res=qs
- if(g>=8&&sec===bank[g].length)res=qs.map(q=>({...q,t:q.t.replace(/\[(.*?)\]/,'□（$1）'),h:'□に入る かん字を かきましょう。'}))
+ if(g>=8&&sec===bank[g].length)res=qs.map(q=>({...q,t:q.t.replace(/\[(.*?)\]/,'□'.repeat(q.a.length)+'（$1）'),h:'□に入る かん字を かきましょう。'}))
+ if(g===9&&sec===5)res=pick(pick9,6).map(([t,a,b])=>alt(t,a,'せんにあう かん字を えらびましょう。','choice',pick([a,b],2)))
  if(g===10&&sec===6||g===9&&sec===7)res=pick(g===10?member10:member9,10).map(([t,a,r])=>alt(t+' … □（'+r+'）',a,'なかまの かん字を かきましょう。'))
  if(g===9&&sec===6||g===8&&sec===4)res=pick(g===9?partsData:bushuPairs,5).flatMap(([part,a,r,b,s])=>[[a,r],[b,s]].map(([v,k])=>alt(part+' … □（'+k+'）',v,'同じ部分をもつ漢字をかきましょう。')))
  if(g<=8&&qs[0].n.startsWith('送り'))res=qs.map(q=>({...q,t:'〈'+q.a[0]+'〉'+q.t,h:'〈 〉の字と送りがなで書き直そう。'}))
@@ -91,17 +119,21 @@ function primary(levelNum,sec,qs,seed){
  if(g===7&&sec===8)res=pick(matching,5).flatMap(([p,t,v,u,w,r,s])=>[[t,v,r],[u,w,s]].map(([t,a,k])=>alt(p+'　'+t+'（'+k+'）',a,'示した部分を持つ漢字を□に書きなさい。')))
  if(g===7&&sec===10)res=pick(linkClean,5).flatMap(([v,a,b,w,c,d])=>{let opt=pick([v,w],2);return [[v,a,b],[w,c,d]].map(([ans,l,r])=>alt(l+'□・□'+r,ans,'前後に熟語ができる漢字を選びなさい。','choice',opt))})
  if(g===6&&sec===8)res=pick(soundBags,3).flatMap(([sound,t,a,u,b,ext])=>{let opt=pick([a,b,...ext],6);return [[t,a],[u,b]].map(([t,a])=>alt(sound+'　'+t,a,'読みに合う漢字を選び、熟語を作りなさい。','choice',opt))})
- if(g===5&&sec===6)res=pick(idiom5,10).map(([w,r])=>alt(w.slice(0,3)+'['+toKata(r.slice(-1))+']',w.at(-1),'□に入る漢字一字を書きなさい。','ink',[],'',{t:'（'+r+'）'+w.slice(0,3)+'□',ex:w}))
+ if(g===5&&sec===6)res=pick(idiom5,10).map(([w,r])=>{let pos=pick([0,1,2,3],1)[0];return alt(w.slice(0,pos)+'□'+w.slice(pos+1)+'（'+r+'）',w[pos],'□に入る漢字一字を書きなさい。','ink',[],'',{ex:w})})
  if(g===5&&sec===8){
-  const sel=pick(bank[g][7].items.filter(q=>q.a.length===2),5),pool=pick(sel.flatMap(q=>[...q.a]),10).join('・')
+  const used=new Set(),sel=pick(bank[g][7].items,bank[g][7].items.length).filter(q=>q.a.length===2&&![...q.a].some(c=>used.has(c))&&[...q.a].every(c=>used.add(c))).slice(0,5),pool=pick(sel.flatMap(q=>[...q.a]),10).join('・')
   res=sel.map(q=>({...q,pool,t:q.t.replace(/^.*?（/,'').replace(/）$/,''),h:'語群から漢字二字を選んで熟語を作りなさい。'}))
  }
  if(g<=7&&sec===bank[g].length)res=qs.map(q=>({...q,t:q.t.replace(/\[(.*?)\]/,(_,r)=>'['+toKata(r)+']')}))
- if(g===7&&sec===9||g===6&&sec===10||g===5&&sec===10)res=qs.map(q=>({...q,t:q.t.replace(/（([^・）]+).*/, '').replace('□','['+toKata((q.t.match(/（([^・）]+)/)||[])[1]||'')+']')+(q.t.includes('・')?'（'+q.t.split('・')[1]:''),h:'線の部分を漢字一字で書きなさい。'}))
- if(g===6&&sec===6)res=qs.map(q=>({...q,t:q.t.replace(/（(.+)）/,'（$1）'),h:'読みに合う漢字一字で熟語を完成しなさい。'}))
- if(g===7&&sec===6){let words=parseRows('空/満/まん 左/右/う 下/上/じょう 内/外/がい 出/入/にゅう 北/南/なん 前/後/ご 短/長/ちょう 弱/強/きょう 昔/今/こん').slice(0);let arr=pick(words,5);res=arr.map(([t,b])=>alt(t+' ⇔ □',b,'反対の意味の漢字を語群の読みから選んで書きなさい。','ink',[],arr.map(x=>x[2]).sort().join('・')))}
+ if(qs[0].n==='同じ読み'){
+  const sets=g===8?sameSound.slice(0,9):g===7?sameSound.slice(9,16):sameSound.slice(16)
+  const n=g===6?3:g===7?4:5
+  res=pick(sets,n).flatMap(([r,t,a,u,b,v,c])=>pick([[t,a],[u,b],[v,c]],g===6?3:2).map(([stem,key])=>alt(stem.replace('＊',g===8?'□（'+r+'）':'['+r+']'),key,g===8?'□に入る漢字をかきましょう。':'線の部分を漢字一字で書きなさい。')))
+ }
+ if(g===6&&sec===6)res=pick(senses6,10).map(([t,a])=>alt(t.replace(/[ァ-ヶ]+/,'[$&]'),a,'カタカナを漢字一字に直しなさい。'))
+ if(g===7&&sec===6){let words=parseRows('遠/近/きん 左/右/う 下/上/じょう 内/外/がい 出/入/にゅう 北/南/なん 前/後/ご 短/長/ちょう 弱/強/きょう 細/太/たい').slice(0);let arr=pick(words,5);res=arr.map(([t,b])=>alt(t+' ⇔ □',b,'反対の意味の漢字を語群の読みから選んで書きなさい。','ink',[],arr.map(x=>x[2]).sort().join('・')))}
  if(g===5&&sec===7||g===6&&sec===7){
-  let arr=[...pick(anti,5),...(g===7?[]:pick(similar,5))],words=arr.map(z=>z[3]).sort().join('・')
+  let arr=[...pick(anti.filter(x=>!['北','少'].includes(x[2])),5),...pick(similar,5)],words=arr.map(z=>z[3]).sort().join('・')
   res=arr.map(([t,a,b],i)=>alt(t+(i<5?' ⇔ ':' ≒ ')+a+'□',b,'語群の読みを使い、'+(i<5?'対義語':'類義語')+'を完成しなさい。','ink',[],words,{ex:a+b}))
  }
  if(g<=6&&qs[0].n==='部首'){
@@ -924,7 +956,7 @@ function result(r,f='',keep=false){
  let v=marks[i],a=r.ans[i]
  if(f==='ink'&&a.m!=='ink'||f==='pending'&&v!=='？'||f==='wrong'&&!['×','－'].includes(v))return ''
  return `<div class="box"><div class="between"><b>${numbered(q)}　${q.p}点</b>${chip(v==='？'?'要確認':v==='－'?'未解答':v)}</div>
- ${q.area?`<details><summary>問題を見る</summary><div data-scan="${i}"></div></details>`:`<div class="question" style="font-size:20px">${qtext(q)}</div>`}
+ ${q.area?`<details><summary>問題を見る</summary><div data-scan="${i}"></div></details>`:`<div class="question" style="font-size:20px">${qtext(q)}</div>${q.passage||q.pool?`<details><summary>問題の条件を見る</summary>${packet(q)}${groupText(q)}</details>`:""}`}
  <div class="row"><div class="grow">${sub('あなたの答え')}${r.kind==='paper'?v:thumb(a)}</div><div class="grow">${sub('正答')}<b style="font-size:23px">${esc(q.a)}</b>${sub(esc(q.ex))}</div></div>
  ${r.kind==='paper'?'':annotation(q,a)+hints(q)}
  <div class="row mt">${btn('○ 正解','fix:'+i+':○','tint')+btn('× 不正解','fix:'+i+':×','warm')+btn(r.kind==='paper'?'未解答':'判定をもどす','fix:'+i+':－','ghost')}</div></div>`
