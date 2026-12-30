@@ -368,7 +368,7 @@ function showSheet(mode='all',keep=false,origin=-1){
    picked.map(i=>{
     let q=qs[i],a=ans[i],stamp=filled(a),showRef=q.bubble&&q.pool&&qs[picked[picked.indexOf(i)-1]]?.pool!==q.pool
     let val=stamp?(q.pair?esc(pairCode(q,a.v)+' '+a.v):q.mode==='choice'?esc(optionName(q,q.opt.indexOf(a.v))):thumb(a)):'未解答'
-    let stem=q.area?'問題を見る':qtext(q)
+    let stem=q.area?'問題を見る':q.part&&q.t?.startsWith(q.part+' ')?qtext({...q,t:q.t.slice(q.part.length+1)}):qtext(q)
     return `<div id="response${i}" class="responseCard ${stamp?'isDone':''}">${showRef?groupText(q):''}<div class="lineAnswer"><button class="stemLink" data-act="jump:${i}"><span>${itemNumber(q)}</span><span>${stem}</span></button>${q.bubble?'':btn(val,'jump:'+i,'stamped')}<button data-act="watch:${i}" aria-label="大問${q.s}の${itemNumber(q)}を見直し" aria-pressed="${!!a.flag}" class="flagBtn ${a.flag?'warm':'ghost'}">${icon('flag',18)}</button></div>${q.bubble?markPad(q,a,i,true):''}</div>`
    }).join('')+'</section>'
  }).join('')
