@@ -1,5 +1,5 @@
 const scope=self.registration.scope
-const ID='kanken-taisaku-k4-e5b0f22a6db7'
+const ID='kanken-taisaku-k4-fa373f9cd007'
 const assets=['./material-00.js', './material-01.js', './material-02.js', './material-03.js', './material-04.js', './material-05.js', './material-06.js', './material-07.js', './material-08.js', './material-09.js', './material-10.js', './material-11.js', './material-12.js', './material-13.js', './material-14.js','./','./app.webmanifest','./icon192.png','./icon512.png']
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(ID)
