@@ -208,6 +208,14 @@ main.has-actionbar{padding-bottom:7.5rem;}
 .navdots{flex-wrap:nowrap; overflow-x:auto; padding:.3rem .1rem .6rem; -webkit-overflow-scrolling:touch;}
 .navdots button{flex:0 0 auto; width:46px; height:46px;}
 .navlabel{color:var(--muted); font-size:.88rem; margin-top:.8rem;}
+
+/* 過去問一覧: 並び替えと年度グループ Ver 1.56 */
+.kako-sort{display:flex; width:100%; margin:.4rem 0 .2rem;}
+.kako-sort button{flex:1; min-height:52px; padding:.45em .2em; font-size:.95rem; line-height:1.25;}
+.kako-group{font-size:1.12rem; font-weight:800; color:var(--accent);
+  border-bottom:3px solid var(--accent); padding:.15rem .1rem .3rem; margin:1.1rem 0 .55rem;}
+.kako-group .kako-count{color:var(--muted); font-size:.85rem; font-weight:700; margin-left:.5rem;}
+.kako-list{display:grid; gap:.55rem;}
 /* 結果画面 */
 .result-actions{display:grid; gap:.55rem; margin:1rem 0;}
 .result-actions .btn{margin:0; min-height:58px; font-size:1.08rem;}
@@ -264,7 +272,7 @@ select{width:100%; min-height:56px; font-size:1.05rem;}
 <body>
 <header class="appbar">
   <span class="title" id="homeLink">漢検マスター</span>
-  <span class="ver">Ver 1.55</span>
+  <span class="ver">Ver 1.56</span>
   <span class="spacer"></span>
   <button id="settingsBtn" type="button">設定</button>
   <button id="homeBtn" type="button">ホーム</button>
@@ -1576,9 +1584,43 @@ function kakoScore(key){
   const passScore = Math.round(gi.full*gi.pass/100);
   return {score, full:gi.full, passScore, marked, total};
 }
+function kakoYearValue(year){
+  const t = String(year||"");
+  let m = t.match(/(令和|平成|昭和)(元|\d+)年/);
+  if(m){ const n = m[2]==="元" ? 1 : Number(m[2]);
+    return (m[1]==="令和"?2018:m[1]==="平成"?1988:1925) + n; }
+  m = t.match(/(\d{4})年/);
+  if(m) return Number(m[1]);
+  return null; /* 年度未設定などは末尾へ */
+}
+function kakoGradeOrder(grade){
+  const i = GRADES.findIndex(g=>g.g===String(grade));
+  return i<0 ? GRADES.length : i; /* 10級→1級の順 */
+}
+function kakoSortMode(){
+  const v = load("kakomonSort", "year-desc");
+  return ["year-desc","year-asc","grade"].includes(v) ? v : "year-desc";
+}
+function kakoSortedKeys(meta, mode){
+  const keys = Object.keys(meta);
+  const yv = k=>kakoYearValue(meta[k].year);
+  const byYear = dir => (a,b)=>{
+    const va=yv(a), vb=yv(b);
+    if(va==null && vb==null) return String(meta[a].year).localeCompare(String(meta[b].year),"ja");
+    if(va==null) return 1;
+    if(vb==null) return -1;
+    return (va-vb)*dir;
+  };
+  const byGrade = (a,b)=>kakoGradeOrder(meta[a].grade)-kakoGradeOrder(meta[b].grade);
+  if(mode==="year-asc") keys.sort((a,b)=>byYear(1)(a,b) || byGrade(a,b));
+  else if(mode==="grade") keys.sort((a,b)=>byGrade(a,b) || byYear(-1)(a,b));
+  else keys.sort((a,b)=>byYear(-1)(a,b) || byGrade(a,b));
+  return keys;
+}
 function kakomonHTML(){
   const meta = kakoMeta();
-  const keys = Object.keys(meta).sort();
+  const sortMode = kakoSortMode();
+  const keys = kakoSortedKeys(meta, sortMode);
   let h = "<h1>過去問</h1>";
   h += '<p class="lead">お手持ちの公式過去問PDF（問題・標準解答）をこの端末に読み込んで解けます。ファイルは端末の中だけに保存され、外部へ送信されません。</p>';
   h += '<div class="card"><strong>PDFを追加する</strong><br>'+
@@ -1592,16 +1634,31 @@ function kakomonHTML(){
     '<div class="muted" id="kakoMsg"></div></div>';
   h += "<h2>登録済みの過去問</h2>";
   if(!keys.length) h += '<p class="muted">まだ登録されていません。上のボタンからPDFを選んでください。</p>';
+  else {
+    h += '<label class="f">並び替え</label><div class="seg kako-sort" id="kakoSortSeg" role="group" aria-label="過去問の並び替え">'+
+      [["year-desc","年度順（新しい順）"],["year-asc","年度順（古い順）"],["grade","級順"]]
+        .map(([v,l])=>'<button type="button" data-v="'+v+'" class="'+(sortMode===v?"on":"")+'" aria-pressed="'+(sortMode===v)+'">'+l+'</button>').join("")+
+      '</div>';
+  }
+  let lastGroup = null;
   for(const key of keys){
     const m = meta[key]; const gi = gradeInfo(m.grade);
+    const group = sortMode==="grade" ? gi.label : m.year;
+    if(group !== lastGroup){
+      if(lastGroup !== null) h += '</div>';
+      const count = keys.filter(k=>(sortMode==="grade" ? gradeInfo(meta[k].grade).label : meta[k].year)===group).length;
+      h += '<h3 class="kako-group">'+esc(group)+'<span class="kako-count">'+count+'件</span></h3><div class="kako-list">';
+      lastGroup = group;
+    }
     const sc = kakoScore(key);
-    h += '<div class="catrow"><div class="catname">'+esc(m.year)+"　"+esc(gi.label)+'</div>'+
+    h += '<div class="catrow"><div class="catname">'+esc(sortMode==="grade" ? m.year : gi.label)+'</div>'+
       '<div class="catmeta">問題: '+(m.q?"登録済み":"未登録")+" ／ 標準解答: "+(m.a?"登録済み":"未登録")+
       (sc && sc.marked ? " ／ 採点 "+sc.score+" / "+sc.full+"点" : "")+'</div>'+
       '<div class="catbtns"><button class="btn kako-open" data-key="'+esc(key)+'" '+(m.q?"":"disabled")+'>解く</button>'+
       '<button class="btn sub kako-grade-open" data-key="'+esc(key)+'">答え合わせ</button></div>'+
       '<button class="btn sub small kako-del" data-key="'+esc(key)+'" style="margin-top:.45rem">この年度・級の登録を削除</button></div>';
   }
+  if(keys.length) h += '</div>';
   const hist = load("kakomonHistory", []);
   if(hist.length){
     h += "<h2>過去問の採点記録</h2><table><tr><th>日付</th><th>年度・級</th><th>得点</th><th>合格目安</th></tr>";
@@ -1711,6 +1768,10 @@ function kakoTimerText(){
 }
 function bindKako(){
   if(view.name==="kakomon"){
+    $$("#kakoSortSeg button").forEach(b=>b.addEventListener("click",()=>{
+      save("kakomonSort", b.dataset.v);
+      render();
+    }));
     const input = $("#kakoFiles");
     if(input) input.addEventListener("change", async ()=>{
       const files = Array.from(input.files||[]);
