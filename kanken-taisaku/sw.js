@@ -1,8 +1,8 @@
 const scope=self.registration.scope
-const ID='kanken-taisaku-k4-48b7cfa39608'
+const ID='kanken-taisaku-k4-dae36dc6049a'
 const sheets='kanken-taisaku-sheets-1'
 const assets=Array.from({length:19},(_,i)=>`./material-${String(i).padStart(2,'0')}.js`)
-assets.push('./','./app.webmanifest','./icon192.png','./icon512.png','./catalog-58.js')
+assets.push('./','./app.webmanifest','./icon192.png','./icon512.png','./catalog-58.js','./catalog-2024-j.js')
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(ID)
  await cache.addAll(assets.map(path=>new Request(new URL(path,scope),{cache:'reload'})))
