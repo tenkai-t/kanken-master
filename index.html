@@ -172,6 +172,9 @@ footer{max-width:980px; margin:0 auto; padding:1rem .9rem 2.5rem; color:var(--mu
   .p-box::after{top:50%; left:0; height:.7pt; width:100%;}
   .p-line{border-bottom:1pt solid #000; min-width:220pt; height:26pt; display:inline-block;}
   .p-choices{margin-left:14pt;}
+  .p-section{break-inside:avoid; page-break-inside:avoid; margin:18pt 0 10pt;}
+  .p-section-title{font-size:14pt; font-weight:800; border-bottom:1.5pt solid #000; padding-bottom:3pt;}
+  .p-instruction{font-size:11pt; margin-top:5pt;}
   #printArea .target{color:#000; border-bottom:2pt solid #000; font-weight:800;}
   #printArea .blank{color:#000; border-bottom:2pt solid #000;}
   .p-pagebreak{break-before:page; page-break-before:always;}
@@ -183,7 +186,7 @@ footer{max-width:980px; margin:0 auto; padding:1rem .9rem 2.5rem; color:var(--mu
 <body>
 <header class="appbar">
   <span class="title" id="homeLink">漢検マスター</span>
-  <span class="ver">Ver 1.51</span>
+  <span class="ver">Ver 1.52</span>
   <span class="spacer"></span>
   <button id="settingsBtn" type="button">設定</button>
   <button id="homeBtn" type="button">ホーム</button>
@@ -239,7 +242,7 @@ const INSTRUCTIONS = {
   "読み穴埋め":"読みの□に入るひらがな1字を書きなさい。",
   "同音異字選択":"□に入る漢字を、ア〜エから1つ選びなさい。",
   "同音異字":"□に入る漢字を、ア〜エから1つ選びなさい。",
-  "同音・同訓異字":"□に入る漢字を、選択肢から1つ選びなさい。",
+  "同音・同訓異字":"□に入る漢字を、ア〜エから1つ選びなさい。",
   "漢字識別":"すべての□に共通して入る漢字を、ア〜コから1つ選びなさい。",
   "共通の漢字":"すべての□に共通して入る漢字を、選択肢から1つ選びなさい。",
   "部首・部首名":"漢字の部首、または部首の名前を、ア〜エから1つ選びなさい。",
@@ -261,8 +264,57 @@ const INSTRUCTIONS = {
   "表外の読み":"【　】の読みを、ひらがなで書きなさい。",
   "熟字訓・当て字":"【　】の読みを、ひらがなで書きなさい。",
   "熟語の読み・一字訓":"【　】の読みを、ひらがなで書きなさい。",
-  "故事・諺":"□に入る漢字を書きなさい。"
+  "故事・諺":"□に入る漢字を書きなさい。",
+  "音読み・訓読み":"問いの読みが音読みか訓読みかを、ア・イから1つ選びなさい。",
+  "音訓の組み合わせ":"熟語の読みの組み合わせ（音と音・音と訓・訓と訓・訓と音）として正しいものを、ア〜エから1つ選びなさい。",
+  "熟語作り":"□に入れて二字熟語を作る漢字を、ア〜エから1つ選びなさい。",
+  "二字熟語":"二字熟語の□に入る漢字1字を書きなさい。",
+  "三字熟語":"読みと意味に合う三字熟語を、漢字で書きなさい。"
 };
+/* 選択肢データに埋め込まれた記号（熟語の構成の「ア　」等）は表示時に取り除き、
+   記号は表示側で付けた1つだけにする。データと採点に使う値は変更しない。 */
+function stripChoiceLabel(text){
+  return String(text==null?"":text).replace(/^[アイウエオカキクケコ][　 ]+/,"");
+}
+function choiceLabelText(q, text){
+  return (q && q[1]==="熟語の構成") ? stripChoiceLabel(text) : text;
+}
+/* 4・3級の同音・同訓異字はア〜オ、漢字識別はア〜コ（画面・印刷共通）。
+   拡張ダミーは従来の画面方式と同じく、同級・同分野の正解から、
+   既存の選択肢にないものを引く。 */
+function choiceTargetCount(q){
+  if(q[1]==="同音・同訓異字" && (q[0]==="4"||q[0]==="3")) return 5;
+  if(q[1]==="漢字識別") return 10;
+  return (q[8]||[]).length;
+}
+function expandChoiceOptions(q){
+  let opts = (q[8]||[]).slice();
+  const target = choiceTargetCount(q);
+  if(target>opts.length){
+    const pool = [...new Set(DATA.filter(x=>x[0]===q[0]&&x[1]===q[1]).map(x=>x[4]))]
+      .filter(a=>!opts.includes(a));
+    opts = shuffle([...opts, ...shuffle(pool).slice(0,target-opts.length)]);
+  }
+  return opts;
+}
+/* 指示文は級・解答方式（語群かどうか）で記号範囲と文言が変わるものだけ差し替える */
+function instructionFor(q, isGroup){
+  if(q[1]==="同音・同訓異字")
+    return "□に入る漢字を、"+((q[0]==="4"||q[0]==="3")?"ア〜オ":"ア〜エ")+"から1つ選びなさい。";
+  if(q[1]==="漢字識別")
+    return "すべての□に共通して入る漢字を、ア〜コから1つ選びなさい。";
+  if(q[1]==="熟語の構成")
+    return "熟語の構成として正しいものを、ア〜"+KANA_LABELS[choiceTargetCount(q)-1]+"から1つ選びなさい。";
+  if(!isGroup && (q[1]==="対義語"||q[1]==="対義語・類義語"))
+    return q[1]+"を、漢字で書きなさい。";
+  if(!isGroup && q[1]==="四字熟語（意味）")
+    return "意味に合う四字熟語を、ア〜エから1つ選びなさい。";
+  if(!isGroup && q[1]==="四字熟語（意味と読み）")
+    return "意味に合う四字熟語の読みを、ア〜エから1つ選びなさい。";
+  return INSTRUCTIONS[q[1]] || "";
+}
+const DAI_NUMS = ["一","二","三","四","五","六","七","八","九","十","十一","十二"];
+function daiNum(n){ return DAI_NUMS[n-1] || String(n); }
 let settings = load("settings", {font:18, box:420, hw:"auto"});
 if(!settings.box || settings.box<=220) settings.box = 420; /* Ver1.11: マス上限pxへ移行 */
 function applySettings(){
@@ -379,19 +431,34 @@ function gradeHTML(g){
     ? '<p class="muted">準1級・1級の手書きは、正解と見比べる自己判定です。</p>'
     : '<p class="muted">手書きは1文字ずつ書いて候補を選ぶ自動採点が既定です（問題画面で自己判定へ切り替えられます）。</p>';
   h += "<h2>分野別練習</h2>";
+  if(gi.cats.some(c=>GROUP_CATS.includes(c)))
+    h += '<p class="muted">対義語・類義語などの語群方式は模試（印刷模試を含む）で使われます。分野別練習では書き取り・通常の選択式です。</p>';
   h += "<table><tr><th>分野</th><th>問題数</th><th>正答率</th><th>練習</th></tr>";
   for(const c of gi.cats){
     let ok=0, ng=0;
     (qByGradeCat[g+"|"+c]||[]).forEach(i=>{ if(rec[i]){ ok+=rec[i].ok; ng+=rec[i].ng; } });
     const rate = (ok+ng)? Math.round(ok/(ok+ng)*100)+"％" : "―";
-    h += "<tr><td>"+esc(c)+"</td><td>"+catCount(g,c)+"問</td><td>"+rate+"</td>"+
+    const practiceOnly = !gi.mock.some(m=>m[0]===c);
+    h += "<tr><td>"+esc(c)+(practiceOnly?'<br><span class="muted">練習用（本番には出ない）</span>':"")+"</td><td>"+catCount(g,c)+"問</td><td>"+rate+"</td>"+
       '<td><button class="btn small practice" data-cat="'+esc(c)+'" data-n="10">10問</button>'+
       '<button class="btn small sub practice" data-cat="'+esc(c)+'" data-n="20">20問</button></td></tr>';
   }
   h += "</table>";
   const weak = weakIds(g);
   h += "<h2>本番形式模試</h2><div class='card'>";
-  h += "<p>満点 "+gi.full+"点・制限時間 "+gi.minutes+"分。大問ごとの問題数と配点は、令和8年度の公式形式に合わせています（読みの細かい大問・文章題・語群方式も本番の形式に合わせています）。</p>";
+  h += "<p>満点 "+gi.full+"点・制限時間 "+gi.minutes+"分・合格目安 "+gi.pass+"％程度（"+
+    Math.round(gi.full*gi.pass/100)+"点）。大問の構成・順序・問題数・配点（配分と大問の骨格）は、"+
+    "令和8年度の公式形式に合わせています。ただし文章題は短文版で、問題文に読み・意味のヒントが付くものや、"+
+    "手書きの候補選択・自己判定など、解き方は学習用に置き換えている部分があります。"+
+    "そのため、合格目安に到達しても本番の合格を保証するものではありません。</p>";
+  if(g==="7")
+    h += '<p class="muted">7級は、本番の「漢字えらび」と「同音異字」を「同音異字」に合算した代替です（大問の数と順序が本番と異なります）。部首の大問も「部首・部首名」の選択問題で代替しています。</p>';
+  else if(g==="9"||g==="8")
+    h += '<p class="muted">部首の大問は、本番の「部首・同じ仲間」ではなく「部首・部首名」の選択問題で代替しています。</p>';
+  else if(g==="4"||g==="3")
+    h += '<p class="muted">部首の大問には、部首名の問題も含まれます。</p>';
+  if(g==="準1"||g==="1")
+    h += '<p class="muted">文章題は1つの長文ではなく、短文ごとの問題です。</p>';
   h += "<table><tr><th>分野</th><th>問題数</th><th>配点</th></tr>";
   let tq=0;
   for(const m of gi.mock){ tq+=m[1]; h += "<tr><td>"+esc(m[0])+"</td><td>"+m[1]+"問</td><td>"+(m[1]*m[2])+"点</td></tr>"; }
@@ -438,12 +505,12 @@ function buildGroupOverrides(grade, qids){
   }
   return overrides;
 }
-function startSession(grade, title, qids, points, checkMode, timeLimitMin, mode, trackSeen, overrides){
+function startSession(grade, title, qids, points, checkMode, timeLimitMin, mode, trackSeen, overrides, expanded){
   if(trackSeen!==false) recordSeen(qids);
   session = {
     id: Date.now(), grade, title, qids, points,
     checkMode: checkMode||"each", mode: mode||"practice",
-    current: 0, answers: {}, finished:false, phase:"answer", overrides: overrides||{}, expanded:{},
+    current: 0, answers: {}, finished:false, phase:"answer", overrides: overrides||{}, expanded: expanded||{},
     startedAt: Date.now(), endsAt: timeLimitMin? Date.now()+timeLimitMin*60000 : null
   };
   save("session", session);
@@ -467,8 +534,12 @@ function recogComplete(idx){
 }
 function assembledAnswer(idx){ const a = ans(idx); return (a.recog||[]).join(""); }
 function saveSession(){ save("session", session); }
-function qTextHTML(q){
-  let t = esc(q[3]);
+function qTextHTML(q, isGroup){
+  let raw = q[3];
+  /* 語群方式では「漢字で書きなさい」型の問題文を選ぶ形に差し替える（データは不変） */
+  if(isGroup && (q[1]==="対義語"||q[1]==="対義語・類義語"))
+    raw = raw.replace("を漢字で書きなさい", "を、語群から1つ選びなさい");
+  let t = esc(raw);
   t = t.replace(/【([^】]+)】/g, '<span class="target">$1</span>');
   t = t.replace(/□+/g, m => '<span class="blank">'+m+'</span>');
   return t;
@@ -535,14 +606,8 @@ function choiceOptions(idx){
   if(session.overrides && session.overrides[idx]) return session.overrides[idx].options;
   if(!session.expanded) session.expanded = {};
   if(session.expanded[idx]) return session.expanded[idx];
-  let opts = (q[8]||[]).slice();
-  let target = opts.length;
-  if(q[1]==="同音・同訓異字" && (q[0]==="4"||q[0]==="3")) target = 5;
-  if(q[1]==="漢字識別") target = 10;
-  if(target>opts.length){
-    const pool = [...new Set(DATA.filter(x=>x[0]===q[0]&&x[1]===q[1]).map(x=>x[4]))]
-      .filter(a=>!opts.includes(a));
-    opts = shuffle([...opts, ...shuffle(pool).slice(0,target-opts.length)]);
+  const opts = expandChoiceOptions(q);
+  if(opts.length>(q[8]||[]).length){
     session.expanded[idx] = opts; saveSession();
   }
   return opts;
@@ -569,12 +634,12 @@ function sessionHTML(){
     });
     h += "</div>";
   } else {
-    h += '<div class="qtext">'+qTextHTML(q)+"</div>";
+    h += '<div class="qtext">'+qTextHTML(q, !!(session.overrides && session.overrides[idx]))+"</div>";
   }
   const locked = a.revealed || review;
   const override = session.overrides && session.overrides[idx];
-  if(INSTRUCTIONS[q[1]] && !review)
-    h += '<div class="instruction">'+esc(INSTRUCTIONS[q[1]])+"</div>";
+  if(instructionFor(q, !!override) && !review)
+    h += '<div class="instruction">'+esc(instructionFor(q, !!override))+"</div>";
   if(q[2]==="choice" || override){
     if(override) h += '<div class="muted">語群（同じ語は一度だけ使えます）</div>';
     const usedByOthers = new Set();
@@ -590,7 +655,7 @@ function sessionHTML(){
       if(a.revealed && a.choice===c && c!==q[4]) cls += " wrong";
       const used = override && usedByOthers.has(c) && a.choice!==c;
       h += '<button type="button" class="'+cls+'" data-choice="'+esc(c)+'" '+((locked||used)?"disabled":"")+">"+
-        esc(KANA_LABELS[ci])+"　"+esc(c)+(used?"（使用済み）":"")+"</button>";
+        esc(KANA_LABELS[ci])+"　"+esc(choiceLabelText(q,c))+(used?"（使用済み）":"")+"</button>";
     });
     h += "</div>";
   }
@@ -658,14 +723,14 @@ function sessionHTML(){
     if(a.judge==="ng") cls += " ng";
     h += '<div class="'+cls+'">';
     if(!judgeNeeded) h += "<div>"+(auto? "○ 正解":"× 不正解")+"</div>";
-    if(override && a.choice) h += "<div>あなたの答え: "+esc(a.choice)+"</div>";
+    if(override && a.choice) h += "<div>あなたの答え: "+esc(choiceLabelText(q,a.choice))+"</div>";
     if((q[2]==="write"||q[2]==="goji") && assembledAnswer(idx))
       h += "<div>あなたの答え: "+esc(assembledAnswer(idx))+"</div>";
     if(q[2]==="goji"){
       h += '<div>誤字は「'+esc(q[8][1])+'」、正しくは</div><div class="ans">'+esc(q[4])+"</div>";
       h += "<div>あなたの選んだ場所: "+(a.gojiSel===q[8][0]? "○ 合っています":"× 違います")+"</div>";
     } else {
-      h += '<div>正解</div><div class="ans">'+esc(q[4])+"</div>";
+      h += '<div>正解</div><div class="ans">'+esc(choiceLabelText(q,q[4]))+"</div>";
     }
     if(q[5]) h += "<div>読み: "+esc(q[5])+"</div>";
     if(q[6]) h += "<div>意味・解説: "+esc(q[6])+"</div>";
@@ -1048,7 +1113,7 @@ function resultHTML(){
     h += "<table><tr><th>問題</th><th>正解</th><th>読み・意味</th></tr>";
     for(const i of wrong){
       const q = DATA[session.qids[i]];
-      h += "<tr><td>"+qTextHTML(q)+"</td><td><strong>"+esc(q[4])+"</strong></td><td>"+
+      h += "<tr><td>"+qTextHTML(q, !!(session.overrides && session.overrides[i]))+"</td><td><strong>"+esc(choiceLabelText(q,q[4]))+"</strong></td><td>"+
         esc(q[5]||"")+(q[6]? "　"+esc(q[6]):"")+"</td></tr>";
     }
     h += "</table>";
@@ -1214,16 +1279,18 @@ function printHTML(g){
   h += '<label class="f"><input type="checkbox" id="pReading" checked> 解答・解説に読み（ふりがな）を付ける</label>';
   h += '<br><button class="btn" id="doPrintBtn">印刷・PDFを作る</button>';
   h += '<p class="muted">問題用紙にはセット番号が印刷されます。級のページでその番号を入れると、同じ問題をアプリで答え合わせできます。</p>';
+  h += '<p class="muted">模試印刷には大問見出し・指示文・制限時間・合格目安が印字されます。文章題は短文版で、一部の大問は代替形式です（級のページの説明を見てください）。</p>';
   return h;
 }
 function makePrintSet(g){
   const gi = gradeInfo(g);
   const mode = $("#pMode").value;
-  let qids=[], points=[], title="";
+  let qids=[], points=[], title="", sections=[];
   if(mode==="mock"){
     title = "本番形式模試";
     for(const m of gi.mock){
       const take = pickQuestions(qByGradeCat[g+"|"+m[0]]||[], m[1]);
+      sections.push({cat:m[0], start:qids.length, count:take.length, points:take.length*m[2]});
       qids.push(...take); take.forEach(()=>points.push(m[2]));
     }
   } else {
@@ -1231,19 +1298,29 @@ function makePrintSet(g){
     const n = Number($("#pNum").value);
     qids = pickQuestions(qByGradeCat[g+"|"+mode]||[], n);
     points = qids.map(()=>2);
+    sections.push({cat:mode, start:0, count:qids.length, points:points.reduce((a,b)=>a+b,0)});
   }
   const now = new Date();
   const stamp = now.getFullYear()+String(now.getMonth()+1).padStart(2,"0")+String(now.getDate()).padStart(2,"0");
   const code = Math.random().toString(36).slice(2,6).toUpperCase();
   const setId = "KM-"+stamp+"-"+code;
   const overrides = mode==="mock" ? buildGroupOverrides(g,qids) : {};
+  /* 印刷でも画面と同じ選択肢拡張（4・3級同音・同訓異字は5択、漢字識別は10択）を行い、
+     拡張した選択肢をセットに保存して、答え合わせでも同じ選択肢を使う */
+  const expanded = {};
+  qids.forEach((qid,i)=>{
+    if(overrides[i]) return;
+    const q = DATA[qid];
+    const opts = expandChoiceOptions(q);
+    if(opts.length>(q[8]||[]).length) expanded[i] = opts;
+  });
   const sets = load("printSets", {});
-  sets[setId] = {grade:g, title, qids, points, overrides, date:now.toLocaleDateString("ja-JP")};
+  sets[setId] = {grade:g, title, qids, points, overrides, expanded, mode, date:now.toLocaleDateString("ja-JP")};
   const keys = Object.keys(sets);
   if(keys.length>30) delete sets[keys[0]];
   save("printSets", sets);
   recordSeen(qids);
-  return {setId, qids, points, title, overrides};
+  return {setId, qids, points, title, overrides, expanded, mode, sections};
 }
 function doPrint(g){
   const gi = gradeInfo(g);
@@ -1255,11 +1332,23 @@ function doPrint(g){
   let h = '<div class="p-head"><div class="p-title">漢検マスター　'+esc(gi.label)+"　"+esc(set.title)+"</div>"+
     '<div class="p-meta"><span>名前 <span class="fill"></span></span>'+
     "<span>日付 "+new Date().toLocaleDateString("ja-JP")+"</span>"+
-    "<span>得点 ＿＿＿ / "+full+"点</span><span>セット番号 "+set.setId+"</span></div></div>";
+    "<span>得点 ＿＿＿ / "+full+"点</span><span>セット番号 "+set.setId+"</span></div>";
+  if(set.mode==="mock")
+    h += '<div class="p-meta"><span>満点 '+full+"点</span><span>制限時間 "+gi.minutes+"分</span>"+
+      "<span>合格目安 "+gi.pass+"％程度（"+Math.round(gi.full*gi.pass/100)+"点）</span></div>";
+  h += "</div>";
   const printedGroups = new Set();
+  const sectionAt = {};
+  (set.sections||[]).forEach((sec,si)=>{ sectionAt[sec.start] = {sec, si}; });
   set.qids.forEach((qid,i)=>{
     const q = DATA[qid];
     const ov = set.overrides && set.overrides[i];
+    if(sectionAt[i]){
+      const {sec, si} = sectionAt[i];
+      h += '<div class="p-section"><div class="p-section-title">（'+daiNum(si+1)+"）"+esc(sec.cat)+
+        "（"+sec.points+"点）</div>"+
+        '<div class="p-instruction">'+esc(instructionFor(q, !!ov))+"</div></div>";
+    }
     if(ov && !printedGroups.has(ov.group)){
       printedGroups.add(ov.group);
       h += '<div class="p-q"><div class="p-qtext">語群（'+esc(ov.group)+'。同じ語は一度だけ使えます）</div>'+
@@ -1269,13 +1358,14 @@ function doPrint(g){
     if(q[2]==="goji"){
       h += "文の中の誤字に○を付けて、正しい漢字をマスに書きなさい。（"+set.points[i]+"点）<br>"+esc(q[3]);
     } else {
-      h += qTextHTML(q)+"（"+set.points[i]+"点）";
+      h += qTextHTML(q, !!ov)+"（"+set.points[i]+"点）";
     }
     h += "</div>";
     if(ov){
       h += '<div>答え（語群の記号） <span class="p-line" style="min-width:80pt"></span></div>';
     } else if(q[2]==="choice"){
-      h += '<div class="p-choices">'+q[8].map((c,j)=>"　"+KANA_LABELS[j]+"　"+esc(c)).join("<br>")+"</div>";
+      const opts = (set.expanded && set.expanded[i]) || q[8] || [];
+      h += '<div class="p-choices">'+opts.map((c,j)=>"　"+KANA_LABELS[j]+"　"+esc(choiceLabelText(q,c))).join("<br>")+"</div>";
       h += '<div>答え <span class="p-line" style="min-width:80pt"></span></div>';
     } else if(q[2]==="read"){
       h += '<div>読み <span class="p-line"></span></div>';
@@ -1294,7 +1384,10 @@ function doPrint(g){
       '<div class="p-meta"><span>セット番号 '+set.setId+"</span></div></div>";
     set.qids.forEach((qid,i)=>{
       const q = DATA[qid];
-      h += '<div class="p-ans"><strong>'+(i+1)+". "+esc(q[4])+"</strong>";
+      const ov = set.overrides && set.overrides[i];
+      const opts = ov ? ov.options : ((set.expanded && set.expanded[i]) || q[8] || []);
+      const sym = (q[2]==="choice"||ov) && opts.includes(q[4]) ? KANA_LABELS[opts.indexOf(q[4])]+"　" : "";
+      h += '<div class="p-ans"><strong>'+(i+1)+". "+sym+esc(choiceLabelText(q,q[4]))+"</strong>";
       if(withReading && q[5]) h += "（"+esc(q[5])+"）";
       if(q[2]==="goji") h += "　誤字は「"+esc(q[8][1])+"」";
       if(q[6]) h += "　"+esc(q[6]);
@@ -1370,7 +1463,7 @@ function bind(){
     const sets=load("printSets",{});
     if(sets[id]){
       const s=sets[id];
-      startSession(s.grade, "印刷セット "+id+"（"+s.title+"）", s.qids, s.points, "each", null, "practice", false, s.overrides||{});
+      startSession(s.grade, "印刷セット "+id+"（"+s.title+"）", s.qids, s.points, "each", null, "practice", false, s.overrides||{}, s.expanded||{});
     } else {
       $("#setMsg").textContent="この端末で作ったセット番号が見つかりません。番号を確認してください。";
     }
