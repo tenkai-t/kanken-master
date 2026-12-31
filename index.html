@@ -223,6 +223,15 @@ main.has-actionbar{padding-bottom:7.5rem;}
 .toggle-chips input[type=checkbox]{width:26px; height:26px; margin:0;}
 select{width:100%; min-height:56px; font-size:1.05rem;}
 @media print{ .actionbar{display:none !important;} }
+.kako-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:.45rem; margin-top:.55rem;}
+.kako-cell{display:flex; align-items:center; gap:.4rem;}
+.kako-no{flex:0 0 2em; text-align:center; font-weight:800; color:var(--muted);}
+.kako-input{flex:1; min-width:0; min-height:52px; font-size:1.1rem;}
+.kako-ans{flex:1; min-width:0; font-size:1.08rem; font-weight:700; word-break:break-all;}
+.kako-mark{flex:0 0 auto; width:56px; height:56px; border-radius:50%; font-size:1.5rem; font-weight:800;
+  background:#fff; border:3px solid var(--line); color:var(--muted); cursor:pointer;}
+.kako-mark.ok{border-color:var(--ok); color:var(--ok); background:#e5f3ea;}
+.kako-mark.ng{border-color:var(--ng); color:var(--ng); background:#fbe9e7;}
 @media print{
   @page{size:A4 portrait; margin:14mm 12mm;}
   body{background:#fff;}
@@ -255,7 +264,7 @@ select{width:100%; min-height:56px; font-size:1.05rem;}
 <body>
 <header class="appbar">
   <span class="title" id="homeLink">漢検マスター</span>
-  <span class="ver">Ver 1.54</span>
+  <span class="ver">Ver 1.55</span>
   <span class="spacer"></span>
   <button id="settingsBtn" type="button">設定</button>
   <button id="homeBtn" type="button">ホーム</button>
@@ -453,8 +462,11 @@ function render(){
   else if(view.name==="yoji") app.innerHTML = yojiHTML();
   else if(view.name==="print") app.innerHTML = printHTML(view.grade);
   else if(view.name==="settings") app.innerHTML = settingsHTML();
+  else if(view.name==="kakomon") app.innerHTML = kakomonHTML();
+  else if(view.name==="kakoSolve") app.innerHTML = kakoSolveHTML();
   app.classList.toggle("has-actionbar", view.name==="session");
   bind();
+  bindKako();
   window.scrollTo(0,0);
   const ndc = $("#navdots"), nd = $("#navdots .cur");
   if(ndc && nd) ndc.scrollLeft = Math.max(0, nd.offsetLeft - ndc.clientWidth/2 + nd.clientWidth/2);
@@ -483,6 +495,9 @@ function homeHTML(){
   h += '<h2>覚える</h2><div class="card"><strong>四字熟語一覧</strong>（5級〜1級・全'+yojiList().length+'語）<br>' +
     '四字熟語・読み・意味を級別に一覧で見られます。読みや意味を隠して覚えたり、「覚えた」にチェックして進捗を残したりできます。<br>' +
     '<button class="btn big" id="yojiBtn">四字熟語一覧を開く</button></div>';
+  h += '<h2>過去問</h2><div class="card"><strong>公式過去問PDFで解く</strong><br>' +
+    'お手持ちの問題PDF・標準解答PDFを端末に読み込んで、タイマーと解答欄つきで解けます。自己採点と記録、PDF出力もできます。ファイルは端末の中だけに保存されます。<br>' +
+    '<button class="btn big" id="kakomonBtn">過去問を開く</button></div>';
   h += '<h2>使い方</h2><div class="card">'+
     "1. 級を選んで、分野別練習（10問・20問）か本番形式模試を始めます。<br>"+
     "2. 書き取りは画面いっぱいの大きなマスに1文字ずつ手書きし、「候補を出す」から文字を選ぶと答えが組み上がって自動採点されます（10級〜2級）。" +
@@ -1496,6 +1511,357 @@ function settingsHTML(){
     '<p class="muted">設定はこの端末に保存されます。</p>'+
     '<button class="btn sub" data-nav="home">ホームへ</button>';
 }
+/* ---- 過去問（ユーザーが端末に持っているPDFを読み込んで使う。外部送信なし） ---- */
+let kakoState = {key:null, mode:"solve", page:1, zoom:"page-fit", endsAt:null, remain:null, running:false, urls:{}};
+function kakoMeta(){ return load("kakomonMeta", {}); } /* key: 年度|級 -> {year,grade,q:{name,size},a:{...}} */
+function kakoWork(){ return load("kakomonWork", {}); } /* key -> {answers:{},marks:{},updatedAt} */
+function kakoKey(year,grade){ return year+"|"+grade; }
+function kakoIDB(){
+  return new Promise((res,rej)=>{
+    const req = indexedDB.open("km_kakomon",1);
+    req.onupgradeneeded = ()=>{ req.result.createObjectStore("files"); };
+    req.onsuccess = ()=>res(req.result);
+    req.onerror = ()=>rej(req.error);
+  });
+}
+async function kakoPut(id, blob){
+  const db = await kakoIDB();
+  return new Promise((res,rej)=>{
+    const tx = db.transaction("files","readwrite");
+    tx.objectStore("files").put(blob, id);
+    tx.oncomplete = ()=>res(); tx.onerror = ()=>rej(tx.error);
+  });
+}
+async function kakoGet(id){
+  const db = await kakoIDB();
+  return new Promise((res,rej)=>{
+    const rq = db.transaction("files").objectStore("files").get(id);
+    rq.onsuccess = ()=>res(rq.result||null); rq.onerror = ()=>rej(rq.error);
+  });
+}
+async function kakoDel(id){
+  const db = await kakoIDB();
+  return new Promise((res,rej)=>{
+    const tx = db.transaction("files","readwrite");
+    tx.objectStore("files").delete(id);
+    tx.oncomplete = ()=>res(); tx.onerror = ()=>rej(tx.error);
+  });
+}
+function kakoParseName(name){
+  const m = String(name).toLowerCase().match(/(j1|j2|10|[1-9])([km])_(h|r)(\d{1,2})/);
+  if(!m) return null;
+  const grade = m[1]==="j1" ? "準1" : m[1]==="j2" ? "準2" : m[1];
+  const year = (m[3]==="h" ? "平成" : "令和") + Number(m[4]) + "年度";
+  return {grade, year, kind: m[2]==="k" ? "q" : "a"};
+}
+function kakoSections(grade){
+  const gi = gradeInfo(grade); const secs=[]; let n=0;
+  gi.mock.forEach((m,i)=>{
+    const items=[];
+    for(let j=0;j<m[1];j++){ n++; items.push({no:n, points:m[2]}); }
+    secs.push({idx:i+1, cat:m[0], points:m[2], items});
+  });
+  return secs;
+}
+function kakoScore(key){
+  const meta = kakoMeta()[key]; if(!meta) return null;
+  const gi = gradeInfo(meta.grade);
+  const work = kakoWork()[key] || {answers:{},marks:{}};
+  let score=0, marked=0, total=0;
+  for(const sec of kakoSections(meta.grade)) for(const it of sec.items){
+    total++;
+    if(work.marks[it.no]==="ok"){ score+=it.points; marked++; }
+    else if(work.marks[it.no]==="ng"){ marked++; }
+  }
+  const passScore = Math.round(gi.full*gi.pass/100);
+  return {score, full:gi.full, passScore, marked, total};
+}
+function kakomonHTML(){
+  const meta = kakoMeta();
+  const keys = Object.keys(meta).sort();
+  let h = "<h1>過去問</h1>";
+  h += '<p class="lead">お手持ちの公式過去問PDF（問題・標準解答）をこの端末に読み込んで解けます。ファイルは端末の中だけに保存され、外部へ送信されません。</p>';
+  h += '<div class="card"><strong>PDFを追加する</strong><br>'+
+    '<span class="muted">問題PDFと標準解答PDFをまとめて選べます。ファイル名から年度・級・問題／解答を自動で判別します（例: outline_degree_example_2k_r8.pdf）。判別できないファイルは、下の指定で登録します。</span>'+
+    '<label class="f">年度（判別できないとき）</label><input type="text" id="kakoYear" placeholder="例 令和8年度" style="width:100%">'+
+    '<label class="f">級（判別できないとき）</label><select id="kakoGrade">'+
+    GRADES.map(g=>'<option value="'+esc(g.g)+'">'+esc(g.label)+'</option>').join("")+'</select>'+
+    '<label class="f">種類（判別できないとき）</label><select id="kakoKind"><option value="q">問題</option><option value="a">標準解答</option></select>'+
+    '<label class="btn big" style="display:block;text-align:center;cursor:pointer">PDFファイルを選ぶ'+
+    '<input type="file" id="kakoFiles" accept="application/pdf,.pdf" multiple hidden></label>'+
+    '<div class="muted" id="kakoMsg"></div></div>';
+  h += "<h2>登録済みの過去問</h2>";
+  if(!keys.length) h += '<p class="muted">まだ登録されていません。上のボタンからPDFを選んでください。</p>';
+  for(const key of keys){
+    const m = meta[key]; const gi = gradeInfo(m.grade);
+    const sc = kakoScore(key);
+    h += '<div class="catrow"><div class="catname">'+esc(m.year)+"　"+esc(gi.label)+'</div>'+
+      '<div class="catmeta">問題: '+(m.q?"登録済み":"未登録")+" ／ 標準解答: "+(m.a?"登録済み":"未登録")+
+      (sc && sc.marked ? " ／ 採点 "+sc.score+" / "+sc.full+"点" : "")+'</div>'+
+      '<div class="catbtns"><button class="btn kako-open" data-key="'+esc(key)+'" '+(m.q?"":"disabled")+'>解く</button>'+
+      '<button class="btn sub kako-grade-open" data-key="'+esc(key)+'">答え合わせ</button></div>'+
+      '<button class="btn sub small kako-del" data-key="'+esc(key)+'" style="margin-top:.45rem">この年度・級の登録を削除</button></div>';
+  }
+  const hist = load("kakomonHistory", []);
+  if(hist.length){
+    h += "<h2>過去問の採点記録</h2><table><tr><th>日付</th><th>年度・級</th><th>得点</th><th>合格目安</th></tr>";
+    for(const x of hist.slice(-10).reverse()){
+      h += "<tr><td>"+esc(x.date)+"</td><td>"+esc(x.year)+" "+esc(gradeInfo(x.grade).label)+"</td><td>"+
+        x.score+" / "+x.full+"点</td><td>"+(x.score>=x.passScore?"到達":"あと"+(x.passScore-x.score)+"点")+"</td></tr>";
+    }
+    h += "</table>";
+  }
+  return h;
+}
+function kakoSolveHTML(){
+  const key = kakoState.key; const meta = kakoMeta()[key];
+  if(!meta) return '<button class="btn" data-nav="home">ホームへ</button>';
+  const gi = gradeInfo(meta.grade);
+  const work = kakoWork()[key] || {answers:{},marks:{}};
+  const grading = kakoState.mode==="grade";
+  const sc = kakoScore(key);
+  let h = '<button class="btn sub small" id="kakoBack">← 過去問一覧</button>';
+  h += "<h1>"+esc(meta.year)+"　"+esc(gi.label)+(grading?"　答え合わせ":"")+"</h1>";
+  h += '<div class="qhead"><span class="qpos">制限時間 '+gi.minutes+'分</span>'+
+    '<span>満点 '+gi.full+'点・合格目安 '+gi.pass+'％程度（'+Math.round(gi.full*gi.pass/100)+'点）</span>'+
+    '<span class="timer" id="kakoTimer"></span></div>';
+  h += '<div class="row" style="margin:.5rem 0">'+
+    '<button class="btn small" id="kakoTimerBtn">タイマー開始</button>'+
+    '<button class="btn sub small" id="kakoTimerReset">リセット</button>'+
+    '<button class="btn sub small" id="kakoModeBtn">'+(grading?"問題に戻る":"答え合わせへ")+'</button></div>';
+  const hasPdf = grading ? !!meta.a : !!meta.q;
+  if(hasPdf){
+    h += '<div class="row"><button class="btn sub small" id="kakoPrevPage">← 前のページ</button>'+
+      '<input type="number" id="kakoPage" value="'+kakoState.page+'" min="1" style="width:5.5em;min-height:48px" aria-label="ページ番号">'+
+      '<button class="btn sub small" id="kakoNextPage">次のページ →</button>'+
+      '<select id="kakoZoom" style="width:auto" aria-label="拡大">'+
+      ["page-fit","100","150","200"].map(z=>'<option value="'+z+'"'+(kakoState.zoom===z?" selected":"")+'>'+
+        (z==="page-fit"?"全体":z+"％")+'</option>').join("")+'</select>'+
+      '<button class="btn sub small" id="kakoOpenTab">別タブで開く</button></div>';
+    h += '<iframe id="kakoPdf" title="'+(grading?"標準解答PDF":"問題PDF")+'" '+
+      'style="width:100%;height:68vh;border:2px solid var(--line);border-radius:12px;background:#fff;margin:.5rem 0"></iframe>';
+    h += '<p class="muted">PDFが表示されない端末では「別タブで開く」を使ってください。</p>';
+  } else {
+    h += '<p class="muted">'+(grading?"標準解答PDFが未登録です。過去問一覧から追加してください。":"問題PDFが未登録です。")+'</p>';
+  }
+  if(grading && sc){
+    h += '<div class="score-big" id="kakoScore">'+sc.score+" / "+sc.full+"点</div>"+
+      '<p class="center" id="kakoPassMsg">'+(sc.score>=sc.passScore?
+        "合格目安（"+sc.passScore+"点）に到達しています。":
+        "合格目安（"+sc.passScore+"点）まであと"+(sc.passScore-sc.score)+"点です。")+
+      "（○×を付けた問題 "+sc.marked+" / "+sc.total+"問）</p>";
+  }
+  h += "<h2>"+(grading?"自己採点（○×をタップ）":"解答欄")+"</h2>";
+  for(const sec of kakoSections(meta.grade)){
+    h += '<div class="card" style="margin:.6rem 0"><strong>大問'+sec.idx+"　"+esc(sec.cat)+
+      '</strong> <span class="muted">（'+sec.items.length+'問・各'+sec.points+'点）</span>'+
+      '<div class="kako-grid">';
+    for(const it of sec.items){
+      const ans = work.answers[it.no]||"";
+      const mark = work.marks[it.no]||"";
+      h += '<div class="kako-cell"><span class="kako-no">'+it.no+'</span>';
+      if(grading){
+        h += '<span class="kako-ans">'+esc(ans||"（無記入）")+'</span>'+
+          '<button type="button" class="kako-mark'+(mark==="ok"?" ok":mark==="ng"?" ng":"")+
+          '" data-no="'+it.no+'" aria-label="'+it.no+'問目の判定">'+(mark==="ok"?"○":mark==="ng"?"×":"−")+'</button>';
+      } else {
+        h += '<input type="text" class="kako-input" data-no="'+it.no+'" value="'+esc(ans)+
+          '" autocomplete="off" aria-label="'+it.no+'問目の解答">';
+      }
+      h += "</div>";
+    }
+    h += "</div></div>";
+  }
+  h += '<div class="result-actions">';
+  if(grading){
+    h += '<button class="btn" id="kakoRecord">採点を記録する</button>';
+  } else {
+    h += '<button class="btn" id="kakoToGrade">答え合わせへ進む</button>';
+  }
+  h += '<button class="btn sub" id="kakoPrint">問題と解答・採点シートをPDF出力（印刷）</button>'+
+    '<button class="btn sub" id="kakoClearWork">解答と○×を消す</button></div>';
+  return h;
+}
+async function kakoPdfURL(key, kind){
+  const id = key+"|"+kind;
+  if(kakoState.urls[id]) return kakoState.urls[id];
+  const blob = await kakoGet(id);
+  if(!blob) return null;
+  const url = URL.createObjectURL(blob);
+  kakoState.urls[id] = url;
+  return url;
+}
+function kakoTimerText(){
+  const el = $("#kakoTimer"); if(!el) return;
+  const meta = kakoMeta()[kakoState.key]; if(!meta) return;
+  const gi = gradeInfo(meta.grade);
+  let left;
+  if(kakoState.running && kakoState.endsAt) left = Math.max(0, kakoState.endsAt-Date.now());
+  else if(kakoState.remain!=null) left = kakoState.remain;
+  else left = gi.minutes*60000;
+  const m = Math.floor(left/60000), s = Math.floor(left%60000/1000);
+  el.textContent = "残り "+m+":"+String(s).padStart(2,"0");
+  el.classList.toggle("low", left<5*60000);
+  const btn = $("#kakoTimerBtn");
+  if(btn) btn.textContent = kakoState.running ? "一時停止" : (kakoState.remain!=null && kakoState.remain<gi.minutes*60000 ? "再開" : "タイマー開始");
+  if(kakoState.running && left<=0){
+    kakoState.running=false; kakoState.remain=0; stopTimer();
+    alert("制限時間になりました。答え合わせに進んでください。");
+  }
+}
+function bindKako(){
+  if(view.name==="kakomon"){
+    const input = $("#kakoFiles");
+    if(input) input.addEventListener("change", async ()=>{
+      const files = Array.from(input.files||[]);
+      if(!files.length) return;
+      const meta = kakoMeta(); let added=0; const msgs=[];
+      for(const f of files){
+        const parsed = kakoParseName(f.name);
+        const year = parsed? parsed.year : ($("#kakoYear").value.trim()||"年度未設定");
+        const grade = parsed? parsed.grade : $("#kakoGrade").value;
+        const kind = parsed? parsed.kind : $("#kakoKind").value;
+        const key = kakoKey(year,grade);
+        try{
+          await kakoPut(key+"|"+kind, f);
+          if(!meta[key]) meta[key] = {year, grade};
+          meta[key][kind] = {name:f.name, size:f.size, addedAt:Date.now()};
+          added++;
+          msgs.push(f.name+" → "+year+" "+gradeInfo(grade).label+" "+(kind==="q"?"問題":"標準解答"));
+        }catch(e){ msgs.push(f.name+" の保存に失敗しました（端末の空き容量を確認してください）"); }
+      }
+      save("kakomonMeta", meta);
+      const msg = $("#kakoMsg");
+      if(msg) msg.innerHTML = added+"件を登録しました。<br>"+msgs.map(esc).join("<br>");
+      setTimeout(()=>render(), 900);
+    });
+    $$(".kako-open").forEach(b=>b.addEventListener("click",()=>{
+      kakoState = {key:b.dataset.key, mode:"solve", page:1, zoom:"page-fit", endsAt:null, remain:null, running:false, urls:kakoState.urls};
+      view={name:"kakoSolve"}; render();
+    }));
+    $$(".kako-grade-open").forEach(b=>b.addEventListener("click",()=>{
+      kakoState = {key:b.dataset.key, mode:"grade", page:1, zoom:"page-fit", endsAt:null, remain:null, running:false, urls:kakoState.urls};
+      view={name:"kakoSolve"}; render();
+    }));
+    $$(".kako-del").forEach(b=>b.addEventListener("click",async ()=>{
+      if(!confirm("この年度・級の登録PDFと解答・○×を削除しますか？")) return;
+      const key=b.dataset.key; const meta=kakoMeta(); delete meta[key]; save("kakomonMeta",meta);
+      const work=kakoWork(); delete work[key]; save("kakomonWork",work);
+      try{ await kakoDel(key+"|q"); await kakoDel(key+"|a"); }catch(e){}
+      render();
+    }));
+  }
+  if(view.name==="kakoSolve"){
+    const key = kakoState.key; const meta = kakoMeta()[key]; if(!meta) return;
+    const gi = gradeInfo(meta.grade);
+    const kind = kakoState.mode==="grade" ? "a" : "q";
+    const frame = $("#kakoPdf");
+    const setSrc = async ()=>{
+      const url = await kakoPdfURL(key, kind);
+      if(url && frame) frame.src = url+"#page="+kakoState.page+"&zoom="+kakoState.zoom;
+    };
+    setSrc();
+    const back=$("#kakoBack"); if(back) back.addEventListener("click",()=>{ view={name:"kakomon"}; render(); });
+    const modeBtn=$("#kakoModeBtn"); if(modeBtn) modeBtn.addEventListener("click",()=>{
+      kakoState.mode = kakoState.mode==="grade" ? "solve" : "grade"; kakoState.page=1; render();
+    });
+    const prev=$("#kakoPrevPage"), next=$("#kakoNextPage"), pageIn=$("#kakoPage"), zoom=$("#kakoZoom");
+    if(prev) prev.addEventListener("click",()=>{ kakoState.page=Math.max(1,kakoState.page-1); if(pageIn)pageIn.value=kakoState.page; setSrc(); });
+    if(next) next.addEventListener("click",()=>{ kakoState.page++; if(pageIn)pageIn.value=kakoState.page; setSrc(); });
+    if(pageIn) pageIn.addEventListener("change",()=>{ kakoState.page=Math.max(1,Number(pageIn.value)||1); setSrc(); });
+    if(zoom) zoom.addEventListener("change",()=>{ kakoState.zoom=zoom.value; setSrc(); });
+    const openTab=$("#kakoOpenTab");
+    if(openTab) openTab.addEventListener("click",async ()=>{
+      const url = await kakoPdfURL(key, kind);
+      if(url) window.open(url+"#page="+kakoState.page, "_blank");
+    });
+    kakoTimerText();
+    if(kakoState.running){ stopTimer(); timerInt=setInterval(kakoTimerText,1000); }
+    const tBtn=$("#kakoTimerBtn");
+    if(tBtn) tBtn.addEventListener("click",()=>{
+      if(kakoState.running){
+        kakoState.remain = Math.max(0, kakoState.endsAt-Date.now());
+        kakoState.running=false; stopTimer();
+      } else {
+        const left = kakoState.remain!=null ? kakoState.remain : gi.minutes*60000;
+        kakoState.endsAt = Date.now()+left; kakoState.running=true;
+        stopTimer(); timerInt=setInterval(kakoTimerText,1000);
+      }
+      kakoTimerText();
+    });
+    const tReset=$("#kakoTimerReset");
+    if(tReset) tReset.addEventListener("click",()=>{
+      kakoState.running=false; kakoState.remain=null; kakoState.endsAt=null; stopTimer(); kakoTimerText();
+    });
+    $$(".kako-input").forEach(inp=>inp.addEventListener("input",()=>{
+      const work=kakoWork();
+      if(!work[key]) work[key]={answers:{},marks:{}};
+      work[key].answers[inp.dataset.no]=inp.value;
+      work[key].updatedAt=Date.now();
+      save("kakomonWork",work);
+    }));
+    $$(".kako-mark").forEach(b=>b.addEventListener("click",()=>{
+      const work=kakoWork();
+      if(!work[key]) work[key]={answers:{},marks:{}};
+      const cur=work[key].marks[b.dataset.no]||"";
+      const nxt = cur==="" ? "ok" : cur==="ok" ? "ng" : "";
+      if(nxt) work[key].marks[b.dataset.no]=nxt; else delete work[key].marks[b.dataset.no];
+      work[key].updatedAt=Date.now();
+      save("kakomonWork",work);
+      render();
+    }));
+    const toGrade=$("#kakoToGrade");
+    if(toGrade) toGrade.addEventListener("click",()=>{ kakoState.mode="grade"; kakoState.page=1; render(); });
+    const rec=$("#kakoRecord");
+    if(rec) rec.addEventListener("click",()=>{
+      const sc=kakoScore(key);
+      const hist=load("kakomonHistory",[]);
+      hist.push({date:new Date().toLocaleDateString("ja-JP"), year:meta.year, grade:meta.grade,
+        score:sc.score, full:sc.full, passScore:sc.passScore});
+      save("kakomonHistory",hist);
+      alert("採点を記録しました（"+sc.score+" / "+sc.full+"点）。");
+    });
+    const clear=$("#kakoClearWork");
+    if(clear) clear.addEventListener("click",()=>{
+      if(!confirm("この過去問の解答と○×をすべて消しますか？")) return;
+      const work=kakoWork(); delete work[key]; save("kakomonWork",work); render();
+    });
+    const pr=$("#kakoPrint");
+    if(pr) pr.addEventListener("click",()=>kakoPrint());
+  }
+}
+async function kakoPrint(){
+  const key=kakoState.key; const meta=kakoMeta()[key]; if(!meta) return;
+  const gi=gradeInfo(meta.grade);
+  const work=kakoWork()[key]||{answers:{},marks:{}};
+  const sc=kakoScore(key);
+  const qurl = meta.q ? await kakoPdfURL(key,"q") : null;
+  let h = '<div class="p-head"><div class="p-title">漢検マスター　過去問 '+esc(meta.year)+"　"+esc(gi.label)+'</div>'+
+    '<div class="p-meta"><span>名前 <span class="fill"></span></span>'+
+    '<span>日付 '+new Date().toLocaleDateString("ja-JP")+'</span>'+
+    '<span>得点 '+sc.score+" / "+sc.full+"点（合格目安 "+sc.passScore+"点）</span></div></div>";
+  if(qurl){
+    h += '<div class="p-section-title">問題（登録PDF）</div>'+
+      '<iframe src="'+qurl+'" style="width:100%;height:240mm;border:1pt solid #999"></iframe>'+
+      '<p class="p-foot">問題PDFが印刷されない場合は、アプリの「別タブで開く」から問題PDFだけを印刷・保存してください。</p>'+
+      '<div class="p-pagebreak"></div>';
+  }
+  h += '<div class="p-section-title">解答・採点シート</div>';
+  for(const sec of kakoSections(meta.grade)){
+    h += '<div class="p-section"><div class="p-section-title">大問'+sec.idx+"　"+esc(sec.cat)+
+      "（"+sec.items.length+"問・各"+sec.points+"点）</div><table style=\"width:100%;border-collapse:collapse;font-size:11pt\">";
+    for(const it of sec.items){
+      const mark=work.marks[it.no]==="ok"?"○":work.marks[it.no]==="ng"?"×":"";
+      h += '<tr><td style="border:1pt solid #000;padding:4pt;width:3em;text-align:center">'+it.no+'</td>'+
+        '<td style="border:1pt solid #000;padding:4pt">'+esc(work.answers[it.no]||"")+'</td>'+
+        '<td style="border:1pt solid #000;padding:4pt;width:3em;text-align:center;font-weight:800">'+mark+'</td></tr>';
+    }
+    h += "</table></div>";
+  }
+  h += '<div class="p-foot">漢検マスター（非公式の学習アプリ）。過去問PDFは利用者が端末に登録したもので、アプリには含まれていません。</div>';
+  $("#printArea").innerHTML=h;
+  setTimeout(()=>window.print(), 400);
+}
 function bind(){
   $$("[data-nav]").forEach(b=>b.addEventListener("click",()=>{
     if(b.dataset.nav==="home") view={name:"home"};
@@ -1662,6 +2028,8 @@ function bind(){
     const qids=wrong.map(i=>session.qids[i]);
     startSession(session.grade, "間違えた問題の解き直し", qids, qids.map(()=>2), "each", null, "practice", false);
   }));
+  const kakomonBtn=$("#kakomonBtn");
+  if(kakomonBtn) kakomonBtn.addEventListener("click",()=>{ view={name:"kakomon"}; render(); });
   const yojiBtn=$("#yojiBtn");
   if(yojiBtn) yojiBtn.addEventListener("click",()=>{
     yojiState.grade = view.name==="grade" ? view.grade : "all";
