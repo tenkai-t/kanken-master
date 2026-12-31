@@ -154,6 +154,75 @@ footer{max-width:980px; margin:0 auto; padding:1rem .9rem 2.5rem; color:var(--mu
 #yojiGradeSeg button{flex:1 1 30%;white-space:nowrap;}
 #printArea{display:none;}
 @media (max-width:560px){ main{padding:.8rem .55rem 3rem;} .qtext{font-size:1.25rem;} .candidates button{min-width:60px;min-height:60px;} }
+/* ---- UI改善 Ver 1.54 ---- */
+header.appbar{flex-wrap:nowrap; padding:.45rem .7rem; gap:.5rem;}
+header.appbar .title{font-size:1.05rem; white-space:nowrap;}
+header.appbar .ver{white-space:nowrap; font-size:.68rem; padding:.05em .45em;}
+header.appbar button{min-height:44px; padding:.3em .8em; white-space:nowrap;}
+.btn{min-height:52px;}
+.btn:active,.choice:active,button.card:active{transform:scale(.985);}
+.btn.big{width:100%; min-height:60px; font-size:1.12rem; margin:.3rem 0;}
+/* ホーム: 級カードを2列コンパクトに */
+@media (max-width:700px){
+  .grid{grid-template-columns:1fr 1fr; gap:.55rem;}
+  button.card{padding:.7rem .75rem;}
+  .grade-name{font-size:1.3rem;}
+  .grade-meta{font-size:.78rem; line-height:1.5;}
+  h1{font-size:1.35rem;}
+}
+/* 級ページ: 分野別練習カード */
+.catlist{display:grid; gap:.55rem;}
+.catrow{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:.65rem .8rem;}
+.catrow .catname{font-weight:800; font-size:1.08rem;}
+.catrow .catmeta{color:var(--muted); font-size:.85rem;}
+.catrow .catbtns{display:flex; gap:.5rem; margin-top:.45rem;}
+.catrow .catbtns .btn{flex:1; margin:0; min-height:52px; font-size:1.05rem;}
+.menu-grid{display:grid; grid-template-columns:1fr 1fr; gap:.55rem;}
+.menu-grid .btn{margin:0; min-height:58px; font-size:1.02rem; padding:.5em .4em;}
+details.note{margin:.5rem 0;}
+details.note summary{cursor:pointer; font-weight:700; color:var(--accent); min-height:44px; display:flex; align-items:center;}
+/* 問題画面 */
+.qhead{font-size:.95rem; gap:.45rem;}
+.qhead .qpos{font-weight:800; color:var(--ink); background:#efe7d2; border-radius:1em; padding:.1em .7em;}
+.qhead .timer{margin-left:auto; background:var(--accent); color:#fff; border-radius:.6em; padding:.05em .6em; font-size:1.15rem;}
+.qhead .timer.low{background:var(--ng); color:#fff;}
+.instruction{margin:.5rem 0 0; font-size:.95rem;}
+.qtext{margin:.7rem 0;}
+#readInput{width:100%; font-size:1.25rem; min-height:60px; padding:.5em .7em;}
+.choice{min-height:60px;}
+.choices{gap:.7rem;}
+.hwmode .seg{display:flex; width:100%;}
+.hwmode .seg button{flex:1; min-height:52px;}
+/* 下部固定アクションバー */
+.actionbar{position:fixed; left:0; right:0; bottom:0; z-index:30;
+  background:#fffdf6f2; backdrop-filter:blur(6px); border-top:2px solid var(--line);
+  padding:.55rem .6rem calc(.55rem + env(safe-area-inset-bottom));
+  display:flex; gap:.5rem; align-items:stretch;}
+.actionbar .btn{margin:0; min-height:58px; font-size:1.02rem; white-space:nowrap; padding:.5em .5em;}
+.actionbar #prevBtn{flex:0 0 auto; padding:.5em .8em;}
+.actionbar #revealBtn{flex:1.4;}
+.actionbar #nextBtn,.actionbar #finishBtn{flex:1;}
+.actionbar #quitBtn{flex:0 0 auto; padding:.5em .7em; font-size:.92rem;}
+main.has-actionbar{padding-bottom:7.5rem;}
+/* 問題番号: 横スクロール1列 */
+.navdots{flex-wrap:nowrap; overflow-x:auto; padding:.3rem .1rem .6rem; -webkit-overflow-scrolling:touch;}
+.navdots button{flex:0 0 auto; width:46px; height:46px;}
+.navlabel{color:var(--muted); font-size:.88rem; margin-top:.8rem;}
+/* 結果画面 */
+.result-actions{display:grid; gap:.55rem; margin:1rem 0;}
+.result-actions .btn{margin:0; min-height:58px; font-size:1.08rem;}
+.result-actions .sub2{display:grid; grid-template-columns:1fr 1fr; gap:.55rem;}
+/* 四字熟語一覧・一覧 */
+.yoji-sticky{position:sticky; top:52px; z-index:15; background:var(--bg); padding:.45rem 0 .3rem;}
+#yojiGradeSeg{flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:.7em;}
+#yojiGradeSeg button{flex:0 0 auto; min-height:50px; padding:.5em .9em;}
+#yojiSearch,#listSearch{width:100%; min-height:56px; font-size:1.08rem;}
+.toggle-chips{display:flex; flex-wrap:wrap; gap:.5rem; margin:.5rem 0;}
+.toggle-chips label{display:inline-flex; align-items:center; gap:.4rem; font-weight:700;
+  background:#fff; border:2px solid var(--line); border-radius:2em; padding:.45em .9em; min-height:50px; cursor:pointer;}
+.toggle-chips input[type=checkbox]{width:26px; height:26px; margin:0;}
+select{width:100%; min-height:56px; font-size:1.05rem;}
+@media print{ .actionbar{display:none !important;} }
 @media print{
   @page{size:A4 portrait; margin:14mm 12mm;}
   body{background:#fff;}
@@ -186,7 +255,7 @@ footer{max-width:980px; margin:0 auto; padding:1rem .9rem 2.5rem; color:var(--mu
 <body>
 <header class="appbar">
   <span class="title" id="homeLink">漢検マスター</span>
-  <span class="ver">Ver 1.53</span>
+  <span class="ver">Ver 1.54</span>
   <span class="spacer"></span>
   <button id="settingsBtn" type="button">設定</button>
   <button id="homeBtn" type="button">ホーム</button>
@@ -384,12 +453,15 @@ function render(){
   else if(view.name==="yoji") app.innerHTML = yojiHTML();
   else if(view.name==="print") app.innerHTML = printHTML(view.grade);
   else if(view.name==="settings") app.innerHTML = settingsHTML();
+  app.classList.toggle("has-actionbar", view.name==="session");
   bind();
   window.scrollTo(0,0);
+  const ndc = $("#navdots"), nd = $("#navdots .cur");
+  if(ndc && nd) ndc.scrollLeft = Math.max(0, nd.offsetLeft - ndc.clientWidth/2 + nd.clientWidth/2);
 }
 function homeHTML(){
   let h = "<h1>漢検マスター 10級〜1級</h1>";
-  h += '<p class="lead">全12級対応。分野別練習・本番形式模試・苦手復習・一覧暗記・印刷/PDFが使えます。10級〜2級の手書きは、1文字ずつ書いて候補を選ぶ自動採点に対応しています（自己判定への切り替えも可能）。準1級・1級の手書きは自己判定です。</p>';
+  h += '<p class="lead">全12級対応。分野別練習・本番形式模試・苦手復習・一覧暗記・印刷/PDFが使えます。書き取りは大きなマスに手書きできます。</p>';
   if(session && !session.finished){
     const gi = gradeInfo(session.grade);
     h += '<div class="card"><strong>途中の学習があります</strong><br>'+
@@ -410,7 +482,7 @@ function homeHTML(){
   h += "</div>";
   h += '<h2>覚える</h2><div class="card"><strong>四字熟語一覧</strong>（5級〜1級・全'+yojiList().length+'語）<br>' +
     '四字熟語・読み・意味を級別に一覧で見られます。読みや意味を隠して覚えたり、「覚えた」にチェックして進捗を残したりできます。<br>' +
-    '<button class="btn" id="yojiBtn">四字熟語一覧を開く</button></div>';
+    '<button class="btn big" id="yojiBtn">四字熟語一覧を開く</button></div>';
   h += '<h2>使い方</h2><div class="card">'+
     "1. 級を選んで、分野別練習（10問・20問）か本番形式模試を始めます。<br>"+
     "2. 書き取りは画面いっぱいの大きなマスに1文字ずつ手書きし、「候補を出す」から文字を選ぶと答えが組み上がって自動採点されます（10級〜2級）。" +
@@ -423,7 +495,7 @@ function homeHTML(){
 }
 function gradeHTML(g){
   const gi = gradeInfo(g); const rec = records();
-  let h = '<button class="btn sub small" data-nav="home">← ホーム</button>';
+  let h = "";
   h += "<h1>"+esc(gi.label)+"</h1>";
   h += '<p class="lead">'+esc(gi.level)+"／対象漢字 "+esc(gi.kanji)+"字／"+gi.full+"点満点・"+gi.minutes+
     "分／合格目安 "+gi.pass+"％程度（"+Math.round(gi.full*gi.pass/100)+"点）</p>";
@@ -433,21 +505,23 @@ function gradeHTML(g){
   h += "<h2>分野別練習</h2>";
   if(gi.cats.some(c=>GROUP_CATS.includes(c)))
     h += '<p class="muted">対義語・類義語などの語群方式は模試（印刷模試を含む）で使われます。分野別練習では書き取り・通常の選択式です。</p>';
-  h += "<table><tr><th>分野</th><th>問題数</th><th>正答率</th><th>練習</th></tr>";
+  h += '<div class="catlist">';
   for(const c of gi.cats){
     let ok=0, ng=0;
     (qByGradeCat[g+"|"+c]||[]).forEach(i=>{ if(rec[i]){ ok+=rec[i].ok; ng+=rec[i].ng; } });
-    const rate = (ok+ng)? Math.round(ok/(ok+ng)*100)+"％" : "―";
+    const rate = (ok+ng)? "正答率 "+Math.round(ok/(ok+ng)*100)+"％" : "まだ解いていません";
     const practiceOnly = !gi.mock.some(m=>m[0]===c);
-    h += "<tr><td>"+esc(c)+(practiceOnly?'<br><span class="muted">練習用（本番には出ない）</span>':"")+"</td><td>"+catCount(g,c)+"問</td><td>"+rate+"</td>"+
-      '<td><button class="btn small practice" data-cat="'+esc(c)+'" data-n="10">10問</button>'+
-      '<button class="btn small sub practice" data-cat="'+esc(c)+'" data-n="20">20問</button></td></tr>';
+    h += '<div class="catrow"><div class="catname">'+esc(c)+'</div>'+
+      '<div class="catmeta">'+catCount(g,c)+'問 ／ '+rate+(practiceOnly?' ／ 練習用（本番には出ない）':"")+'</div>'+
+      '<div class="catbtns"><button class="btn practice" data-cat="'+esc(c)+'" data-n="10">10問 練習</button>'+
+      '<button class="btn sub practice" data-cat="'+esc(c)+'" data-n="20">20問 練習</button></div></div>';
   }
-  h += "</table>";
+  h += "</div>";
   const weak = weakIds(g);
   h += "<h2>本番形式模試</h2><div class='card'>";
   h += "<p>満点 "+gi.full+"点・制限時間 "+gi.minutes+"分・合格目安 "+gi.pass+"％程度（"+
-    Math.round(gi.full*gi.pass/100)+"点）。大問の構成・順序・問題数・配点（配分と大問の骨格）は、"+
+    Math.round(gi.full*gi.pass/100)+"点）です。</p>";
+  h += '<details class="note"><summary>本番形式との違いを見る</summary><p class="muted">大問の構成・順序・問題数・配点（配分と大問の骨格）は、'+
     "令和8年度の公式形式に合わせています。ただし文章題は短文版で、問題文に読み・意味のヒントが付くものや、"+
     "手書きの候補選択・自己判定など、解き方は学習用に置き換えている部分があります。"+
     "そのため、合格目安に到達しても本番の合格を保証するものではありません。</p>";
@@ -459,15 +533,17 @@ function gradeHTML(g){
     h += '<p class="muted">部首の大問には、部首名の問題も含まれます。</p>';
   if(g==="準1"||g==="1")
     h += '<p class="muted">文章題は1つの長文ではなく、短文ごとの問題です。</p>';
+  h += "</details>";
+  h += '<label class="f">答え合わせの方法</label><div class="seg" id="mockMode" style="display:flex;width:100%">'+
+    '<button type="button" data-v="end" class="on" style="flex:1;min-height:54px">本番どおり最後に採点</button>'+
+    '<button type="button" data-v="each" style="flex:1;min-height:54px">1問ずつ答え合わせ</button></div>';
+  h += '<button class="btn big" id="mockBtn">模試を始める</button>';
+  h += '<details class="note"><summary>大問の配分を見る</summary>';
   h += "<table><tr><th>分野</th><th>問題数</th><th>配点</th></tr>";
   let tq=0;
   for(const m of gi.mock){ tq+=m[1]; h += "<tr><td>"+esc(m[0])+"</td><td>"+m[1]+"問</td><td>"+(m[1]*m[2])+"点</td></tr>"; }
-  h += "<tr><th>合計</th><th>"+tq+"問</th><th>"+gi.full+"点</th></tr></table>";
-  h += '<label class="f">答え合わせの方法</label><div class="seg" id="mockMode">'+
-    '<button type="button" data-v="end" class="on">本番どおり最後に採点</button>'+
-    '<button type="button" data-v="each">1問ずつ答え合わせ</button></div><br>';
-  h += '<button class="btn" id="mockBtn">模試を始める</button></div>';
-  h += "<h2>苦手復習・一覧・印刷</h2><div class='row'>";
+  h += "<tr><th>合計</th><th>"+tq+"問</th><th>"+gi.full+"点</th></tr></table></details></div>";
+  h += "<h2>苦手復習・一覧・印刷</h2><div class='menu-grid'>";
   h += '<button class="btn sub" id="weakBtn" '+(weak.length?"":"disabled")+">苦手復習（"+weak.length+"問）</button>";
   h += '<button class="btn sub" id="listBtn">一覧・暗記カード</button>';
   if(YOJI_GRADES.includes(g)) h += '<button class="btn sub" id="yojiBtn">四字熟語一覧（'+yojiList().filter(x=>x.grade===g).length+'語）</button>';
@@ -619,13 +695,15 @@ function sessionHTML(){
   const q = DATA[session.qids[idx]];
   const a = ans(idx);
   const review = session.phase==="review";
-  let h = '<div class="qhead"><span>'+esc(gi.label)+"　"+esc(session.title)+"</span>"+
-    "<span>"+(idx+1)+" / "+session.qids.length+"問</span>"+
-    "<span>分野: "+esc(q[1])+"</span><span>"+session.points[idx]+"点</span>";
+  let h = '<div class="qhead"><span class="qpos">'+(idx+1)+" / "+session.qids.length+"問</span>"+
+    "<span>"+esc(gi.label)+"　"+esc(q[1])+"・"+session.points[idx]+"点</span>";
   if(session.endsAt && !review) h += '<span class="timer" id="timer"></span>';
   if(review) h += "<span><strong>答え合わせ</strong></span>";
   h += "</div>";
   h += '<div class="progressbar"><i style="width:'+Math.round((idx+1)/session.qids.length*100)+'%"></i></div>';
+  const override0 = session.overrides && session.overrides[idx];
+  if(instructionFor(q, !!override0) && !review)
+    h += '<div class="instruction">'+esc(instructionFor(q, !!override0))+"</div>";
   if(q[2]==="goji"){
     h += '<div class="qtext">文の中の誤字を1つ選んで、正しい漢字を手書きしてください。誤字の場所と正しい字の両方が合って得点です。</div>';
     h += '<div class="goji-chars" id="gojiChars">';
@@ -637,9 +715,7 @@ function sessionHTML(){
     h += '<div class="qtext">'+qTextHTML(q, !!(session.overrides && session.overrides[idx]))+"</div>";
   }
   const locked = a.revealed || review;
-  const override = session.overrides && session.overrides[idx];
-  if(instructionFor(q, !!override) && !review)
-    h += '<div class="instruction">'+esc(instructionFor(q, !!override))+"</div>";
+  const override = override0;
   if(q[2]==="choice" || override){
     if(override) h += '<div class="muted">語群（同じ語は一度だけ使えます）</div>';
     const usedByOthers = new Set();
@@ -661,7 +737,7 @@ function sessionHTML(){
   }
   if(q[2]==="read"){
     h += '<label class="f" for="readInput">読みを入力（ひらがな）</label>'+
-      '<input type="text" id="readInput" value="'+esc(a.input||"")+'" placeholder="よみを入力" '+(locked?"disabled":"")+">"+
+       '<input type="text" id="readInput" value="'+esc(a.input||"")+'" placeholder="よみを入力" autocomplete="off" autocapitalize="off" enterkeyhint="done" '+(locked?"disabled":"")+">"+
       '<div class="muted">読みはキーボード入力で答えます（自動採点）。</div>';
   }
   if((q[2]==="write" || q[2]==="goji") && !(session.overrides && session.overrides[idx])){
@@ -743,20 +819,20 @@ function sessionHTML(){
     }
     h += "</div>";
   }
-  h += '<div class="row">';
-  h += '<button class="btn sub" id="prevBtn" '+(idx===0?"disabled":"")+">← 前の問題</button>";
+  h += '<div class="actionbar">';
+  h += '<button class="btn sub" id="prevBtn" '+(idx===0?"disabled":"")+">← 前</button>";
   if(!showAnswer && session.checkMode==="each"){
-    h += '<button class="btn" id="revealBtn">この問題を答え合わせする</button>';
+    h += '<button class="btn" id="revealBtn">答え合わせ</button>';
   }
   if(idx < session.qids.length-1){
-    h += '<button class="btn" id="nextBtn">次の問題 →</button>';
+    h += '<button class="btn" id="nextBtn">次へ →</button>';
   } else if(!review){
     h += '<button class="btn warn" id="finishBtn">終了して採点する</button>';
   } else {
     h += '<button class="btn warn" id="finishBtn">採点を確定する</button>';
   }
-  h += '<button class="btn sub" id="quitBtn">中断して戻る</button></div>';
-  h += '<div class="navdots">';
+  h += '<button class="btn sub" id="quitBtn">中断</button></div>';
+  h += '<div class="navlabel">問題番号（横にスクロールできます）</div><div class="navdots" id="navdots">';
   session.qids.forEach((qid,i)=>{
     const aa = session.answers[i];
     let cls = i===idx? "cur":"";
@@ -1101,6 +1177,11 @@ function resultHTML(){
       "合格目安（"+passScore+"点）に到達しています。":
       "合格目安（"+passScore+"点）まであと"+(passScore-r.score)+"点です。")+"</p>";
   }
+  const wrong0 = session.qids.map((qid,i)=>i).filter(i=>ans(i).correct===false);
+  h += '<div class="result-actions">';
+  if(wrong0.length) h += '<button class="btn" id="retryWrongBtn">間違えた'+wrong0.length+'問だけ解き直す</button>';
+  h += '<div class="sub2"><button class="btn sub" data-nav="grade" data-grade="'+esc(session.grade)+'">級のページへ</button>'+
+    '<button class="btn sub" data-nav="home">ホームへ</button></div></div>';
   h += "<h2>分野別</h2><table><tr><th>分野</th><th>正解</th><th>得点</th></tr>";
   for(const c of Object.keys(r.byCat)){
     const b = r.byCat[c];
@@ -1117,7 +1198,7 @@ function resultHTML(){
         esc(q[5]||"")+(q[6]? "　"+esc(q[6]):"")+"</td></tr>";
     }
     h += "</table>";
-    h += '<button class="btn" id="retryWrongBtn">間違えた問題だけ解き直す</button>';
+    h += '<button class="btn big" id="retryWrongBtn2">間違えた問題だけ解き直す</button>';
   } else {
     h += "<p>全問正解です。</p>";
   }
@@ -1129,8 +1210,8 @@ function listHTML(g){
   const gi = gradeInfo(g);
   let h = '<button class="btn sub small" data-nav="grade" data-grade="'+esc(g)+'">← '+esc(gi.label)+"</button>";
   h += "<h1>"+esc(gi.label)+" 一覧・暗記カード</h1>";
-  h += '<div class="row"><input type="search" id="listSearch" placeholder="漢字・読み・意味で検索" size="26">'+
-    '<label><input type="checkbox" id="hideReading"> 読みを隠す</label>'+
+  h += '<input type="search" id="listSearch" placeholder="漢字・読み・意味で検索">'+
+    '<div class="toggle-chips"><label><input type="checkbox" id="hideReading"> 読みを隠す</label>'+
     '<label><input type="checkbox" id="hideMeaning"> 意味を隠す</label></div>';
   h += '<div id="listBody"></div>';
   return h;
@@ -1188,7 +1269,7 @@ function yojiHTML(){
   h += '<p class="yoji-prog" id="yojiProg">覚えた語 '+learnedCount+' / '+all.length+'語</p>';
   h += '<div class="progressbar" style="max-width:480px"><i id="yojiProgBar" style="width:'+
     (all.length?Math.round(learnedCount/all.length*100):0)+'%"></i></div>';
-  h += '<div class="yoji-controls"><div class="seg" id="yojiGradeSeg">';
+  h += '<div class="yoji-sticky"><div class="seg" id="yojiGradeSeg">';
   h += '<button type="button" data-g="all" class="'+(yojiState.grade==="all"?"on":"")+'">全級（'+all.length+'語）</button>';
   for(const g of YOJI_GRADES){
     const n = all.filter(x=>x.grade===g).length;
@@ -1196,12 +1277,12 @@ function yojiHTML(){
       esc(gradeInfo(g).label)+'（'+n+'語）</button>';
   }
   h += "</div></div>";
-  h += '<div class="yoji-controls">' +
-    '<input type="search" id="yojiSearch" placeholder="漢字・読み・意味で検索" size="24" value="'+esc(yojiState.query)+'">' +
-    '<label><input type="checkbox" id="yojiHideR"'+(yojiState.hideR?" checked":"")+'> 読みを隠す</label>' +
+  h += '<div style="margin-top:.5rem">' +
+    '<input type="search" id="yojiSearch" placeholder="漢字・読み・意味で検索" value="'+esc(yojiState.query)+'">' +
+    '<div class="toggle-chips"><label><input type="checkbox" id="yojiHideR"'+(yojiState.hideR?" checked":"")+'> 読みを隠す</label>' +
     '<label><input type="checkbox" id="yojiHideM"'+(yojiState.hideM?" checked":"")+'> 意味を隠す</label>' +
-    '<label><input type="checkbox" id="yojiOnly"'+(yojiState.onlyUnlearned?" checked":"")+'> まだ覚えていない語だけ</label>' +
-    '<button class="btn sub small" id="yojiPrintBtn">この一覧を印刷・PDF</button></div>';
+    '<label><input type="checkbox" id="yojiOnly"'+(yojiState.onlyUnlearned?" checked":"")+'> まだ覚えていない語だけ</label></div>' +
+    '<button class="btn sub" id="yojiPrintBtn" style="width:100%;margin:0">この一覧を印刷・PDF</button></div></div>';
   h += '<div id="yojiPractice" class="row"></div>';
   h += '<div id="yojiBody"></div>';
   return h;
@@ -1277,7 +1358,7 @@ function printHTML(g){
     '<option value="18">大（18mm）</option><option value="22">特大（22mm）</option></select>';
   h += '<label class="f"><input type="checkbox" id="pAnswers" checked> 解答・解説を別ページに付ける</label>';
   h += '<label class="f"><input type="checkbox" id="pReading" checked> 解答・解説に読み（ふりがな）を付ける</label>';
-  h += '<br><button class="btn" id="doPrintBtn">印刷・PDFを作る</button>';
+  h += '<button class="btn big" id="doPrintBtn">印刷・PDFを作る</button>';
   h += '<p class="muted">問題用紙にはセット番号が印刷されます。級のページでその番号を入れると、同じ問題をアプリで答え合わせできます。</p>';
   h += '<p class="muted">模試印刷には大問見出し・指示文・制限時間・合格目安が印字されます。文章題は短文版で、一部の大問は代替形式です（級のページの説明を見てください）。</p>';
   return h;
@@ -1576,12 +1657,11 @@ function bind(){
       tick(); timerInt=setInterval(tick,1000);
     }
   }
-  const retry=$("#retryWrongBtn");
-  if(retry) retry.addEventListener("click",()=>{
+  $$("#retryWrongBtn,#retryWrongBtn2").forEach(retry=>retry.addEventListener("click",()=>{
     const wrong=session.qids.map((qid,i)=>i).filter(i=>ans(i).correct===false);
     const qids=wrong.map(i=>session.qids[i]);
     startSession(session.grade, "間違えた問題の解き直し", qids, qids.map(()=>2), "each", null, "practice", false);
-  });
+  }));
   const yojiBtn=$("#yojiBtn");
   if(yojiBtn) yojiBtn.addEventListener("click",()=>{
     yojiState.grade = view.name==="grade" ? view.grade : "all";
